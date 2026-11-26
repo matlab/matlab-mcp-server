@@ -103,7 +103,7 @@ classdef (Abstract) shareMATLABSessionTestBase < matlab.unittest.TestCase
             testCase.verifySessionDetailsContent(expectedSessionDetailsPath);
         end
 
-        function testShareMATLABSession_SessionDetailsFileExists_InsecurePermissions(testCase)
+        function testShareMATLABSession_SessionDetailsFile_InsecurePermissions(testCase)
             % Arrange
             expectedAppDataFolder = testCase.getExpectedAppDataFolder();
             expectedV1Folder = fullfile(expectedAppDataFolder, "v1");

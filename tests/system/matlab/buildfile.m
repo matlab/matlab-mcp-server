@@ -4,37 +4,59 @@ function plan = buildfile
     % Copyright 2026 The MathWorks, Inc.
 
     import matlab.buildtool.Task
-    import matlab.buildtool.tasks.CodeIssuesTask
-    import matlab.buildtool.tasks.TestTask
-    import matlab.buildtool.tasks.CleanTask
 
     plan = buildplan;
 
-    % Get project root folder
     prj = plan.RootFolder;
     testFiles = fullfile(prj, "tests");
-    testResultsFolder = fullfile(prj, "test_results");
+    testResultsFile = fullfile(prj, "test_results", "system_tests.xml");
 
-    % Define clean task using built-in CleanTask
-    plan("clean") = CleanTask;
-    plan("clean").Description = "Clean up generated artifacts";
-
-    % Define lint task using built-in CodeIssuesTask
-    plan("lint") = CodeIssuesTask( ...
-        testFiles, ...
-        WarningThreshold=0, ...
-        Dependencies="clean" ...
+    plan("clean") = Task( ...
+        Description="Clean up generated artifacts", ...
+        Actions=@(~) cleanTask(fileparts(testResultsFile)) ...
     );
-    plan("lint").Description = "Check code for issues and style problems";
 
-    % Define system test task using built-in TestTask
-    plan("system-tests") = TestTask( ...
-        testFiles, ...
-        TestResults=fullfile(testResultsFolder, "system_tests.xml"), ...
-        Dependencies="lint" ...
+    plan("lint") = Task( ...
+        Description="Check code for issues and style problems", ...
+        Dependencies="clean", ...
+        Actions=@(~) lintTask(testFiles) ...
     );
-    plan("system-tests").Description = "Run system tests";
 
-    % Set default tasks
-    plan.DefaultTasks = "system-tests";
+    plan("systemTests") = Task( ...
+        Description="Run system tests", ...
+        Dependencies="lint", ...
+        Actions=@(~) systemTestsTask(testFiles, testResultsFile) ...
+    );
+
+    plan.DefaultTasks = "systemTests";
+end
+
+function cleanTask(resultsFolder)
+    if isfolder(resultsFolder)
+        rmdir(resultsFolder, "s");
+    end
+end
+
+function lintTask(testFiles)
+    issues = codeIssues(testFiles).Issues;
+    issues = issues(issues.Severity ~= "info", :);
+    if ~isempty(issues)
+        disp(issues);
+        error("buildfile:CodeIssues", "Code issues found in the system tests");
+    end
+end
+
+function systemTestsTask(testFiles, resultsFile)
+    import matlab.unittest.TestRunner
+    import matlab.unittest.TestSuite
+    import matlab.unittest.plugins.XMLPlugin
+
+    resultsFolder = fileparts(resultsFile);
+    if ~isfolder(resultsFolder)
+        mkdir(resultsFolder);
+    end
+
+    runner = TestRunner.withTextOutput;
+    runner.addPlugin(XMLPlugin.producingJUnitFormat(resultsFile));
+    assertSuccess(runner.run(TestSuite.fromFolder(testFiles)));
 end
