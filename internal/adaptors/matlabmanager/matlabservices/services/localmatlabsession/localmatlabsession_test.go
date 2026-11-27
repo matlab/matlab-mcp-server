@@ -149,7 +149,8 @@ func TestStarter_StartLocalMATLABSession_HappyPath(t *testing.T) {
 	}
 
 	// Act
-	connectionDetails, cleanup, startErr := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	sessionDetails, cleanup, startErr := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	connectionDetails := sessionDetails.ConnectionDetails
 
 	// Assert
 	require.NoError(t, startErr)
@@ -267,7 +268,8 @@ func TestStarter_StartLocalMATLABSession_WithStartingDirectory(t *testing.T) {
 	}
 
 	// Act
-	connectionDetails, cleanup, startErr := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	sessionDetails, cleanup, startErr := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	connectionDetails := sessionDetails.ConnectionDetails
 
 	// Assert
 	require.NoError(t, startErr)
@@ -316,7 +318,8 @@ func TestStarter_StartLocalMATLABSession_DirectoryFactoryNewError(t *testing.T) 
 	}
 
 	// Act
-	connectionDetails, cleanup, err := starter.StartLocalMATLABSession(t.Context(), mockLogger, startRequest)
+	sessionDetails, cleanup, err := starter.StartLocalMATLABSession(t.Context(), mockLogger, startRequest)
+	connectionDetails := sessionDetails.ConnectionDetails
 
 	// Assert
 	require.ErrorIs(t, err, expectedError)
@@ -414,7 +417,8 @@ func TestStarter_StartLocalMATLABSession_MATLABProcessLauncherError(t *testing.T
 	}
 
 	// Act
-	connectionDetails, cleanup, startErr := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	sessionDetails, cleanup, startErr := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	connectionDetails := sessionDetails.ConnectionDetails
 
 	// Assert
 	require.ErrorIs(t, startErr, expectedError)
@@ -524,7 +528,8 @@ func TestStarter_StartLocalMATLABSession_RegisterProcessPIDWithWatchdogError(t *
 	}
 
 	// Act
-	connectionDetails, cleanup, startErr := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	sessionDetails, cleanup, startErr := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	connectionDetails := sessionDetails.ConnectionDetails
 
 	// Assert
 	require.NoError(t, startErr)
@@ -644,7 +649,8 @@ func TestStarter_StartLocalMATLABSession_GetEmbeddedConnectorDetailsError(t *tes
 	}
 
 	// Act
-	connectionDetails, cleanup, err := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	sessionDetails, cleanup, err := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	connectionDetails := sessionDetails.ConnectionDetails
 
 	// Assert
 	require.ErrorIs(t, err, expectedError)
@@ -867,7 +873,8 @@ func TestStarter_StartLocalMATLABSession_GetEmbeddedConnectorDetailsError_WithNi
 	}
 
 	// Act
-	connectionDetails, cleanup, err := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	sessionDetails, cleanup, err := starter.StartLocalMATLABSession(expectedCtx, mockLogger, startRequest)
+	connectionDetails := sessionDetails.ConnectionDetails
 
 	// Assert
 	require.ErrorIs(t, err, expectedError)

@@ -6,9 +6,11 @@ import (
 	"context"
 	"runtime"
 
+	"github.com/google/uuid"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/datatypes"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/localmatlabsession/directory"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 )
 
@@ -53,12 +55,12 @@ func NewStarter(
 	}
 }
 
-func (m *Starter) StartLocalMATLABSession(ctx context.Context, logger entities.Logger, request datatypes.LocalSessionDetails) (embeddedconnector.ConnectionDetails, func() error, error) {
+func (m *Starter) StartLocalMATLABSession(ctx context.Context, logger entities.Logger, request datatypes.LocalSessionDetails) (sessiondiscovery.SessionDetails, func() error, error) {
 	logger.Debug("Starting a local MATLAB session")
 
 	sessionDir, err := m.directoryFactory.New(logger)
 	if err != nil {
-		return embeddedconnector.ConnectionDetails{}, nil, err
+		return sessiondiscovery.SessionDetails{}, nil, err
 	}
 
 	sessionDirPath := sessionDir.Path()
@@ -86,7 +88,7 @@ func (m *Starter) StartLocalMATLABSession(ctx context.Context, logger entities.L
 		if cleanupErr := sessionDir.Cleanup(); cleanupErr != nil {
 			logger.WithError(cleanupErr).Warn("Failed to cleanup session directory after launch error")
 		}
-		return embeddedconnector.ConnectionDetails{}, nil, err
+		return sessiondiscovery.SessionDetails{}, nil, err
 	}
 
 	logger = logger.With("pid", processID)
@@ -112,15 +114,27 @@ func (m *Starter) StartLocalMATLABSession(ctx context.Context, logger entities.L
 		if cleanupErr := cleanup(); cleanupErr != nil {
 			logger.WithError(cleanupErr).Warn("Failed to cleanup after startup error")
 		}
-		return embeddedconnector.ConnectionDetails{}, nil, err
+		return sessiondiscovery.SessionDetails{}, nil, err
 	}
 
 	logger.Debug("Retrieved EC details")
 
-	return embeddedconnector.ConnectionDetails{
+	instanceID := uuid.NewString()
+
+	connectionDetails := embeddedconnector.ConnectionDetails{
+		ConnectionType: entities.ConnectionTypeEmbeddedConnector,
 		Host:           "localhost",
 		Port:           securePort,
 		APIKey:         uniqueAPIKey,
 		CertificatePEM: certificatePEM,
+	}
+
+	return sessiondiscovery.SessionDetails{
+		ConnectionDetails: connectionDetails,
+		SessionMetadata: entities.SessionMetadata{
+			Fingerprint: entities.ComputeSessionFingerprint(entities.SessionTypeUnrestricted, connectionDetails.ConnectionType, connectionDetails.Host, connectionDetails.Port, connectionDetails.BasePath, instanceID),
+			InstanceID:  instanceID,
+			SessionType: entities.SessionTypeUnrestricted,
+		},
 	}, cleanup, nil
 }

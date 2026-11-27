@@ -123,6 +123,66 @@ func (s *ExistingDiscoverySessionTestSuite) TestSessionDiesWithoutReplacement_Re
 	s.assertTimeoutBoundedFailure(startTime, 3*time.Second, err)
 }
 
+const (
+	olderModifiedTime = "2026-07-08T14:00:00Z"
+	newerModifiedTime = "2026-07-08T15:00:00Z"
+)
+
+func (s *ExistingDiscoverySessionTestSuite) TestNewestSessionAcrossAppDataAndSandboxFolders_IsAttached() {
+	ctx := s.T().Context()
+
+	appDataSession := s.startMockMATLAB()
+	s.shareMockMATLABIn(appDataSession, sessiondetails.ResolveSessionDir(s.testHome), "appdata.json", map[string]any{"modifiedTime": olderModifiedTime})
+	sandboxSession := s.startMockMATLAB()
+	s.shareMockMATLABIn(sandboxSession, sessiondetails.ResolveSandboxSessionDir(s.testHome), "sandbox.json", map[string]any{"modifiedTime": newerModifiedTime})
+
+	session := s.createSession("--matlab-session-discovery-timeout=10s")
+	defer s.CleanupSession(session, true)
+
+	_, err := session.EvaluateCode(ctx, "disp('newest')", s.T().TempDir())
+	s.Require().NoError(err)
+
+	s.assertMockReceivedEval(sandboxSession, "disp('newest')")
+	s.assertMockReceivedNoRequests(appDataSession)
+}
+
+func (s *ExistingDiscoverySessionTestSuite) TestNewerInsecureSessionFile_IsSkipped() {
+	ctx := s.T().Context()
+
+	secureSession := s.startMockMATLAB()
+	s.shareMockMATLABIn(secureSession, sessiondetails.ResolveSessionDir(s.testHome), "secure.json", map[string]any{"modifiedTime": olderModifiedTime})
+	insecureSession := s.startMockMATLAB()
+	insecurePath := s.shareMockMATLABIn(insecureSession, sessiondetails.ResolveSessionDir(s.testHome), "insecure.json", map[string]any{"modifiedTime": newerModifiedTime})
+	s.Require().NoError(sessiondetails.ExposeToOtherUsers(insecurePath))
+
+	session := s.createSession("--matlab-session-discovery-timeout=10s")
+	defer s.CleanupSession(session, true)
+
+	_, err := session.EvaluateCode(ctx, "disp('secure')", s.T().TempDir())
+	s.Require().NoError(err)
+
+	s.assertMockReceivedEval(secureSession, "disp('secure')")
+	s.assertMockReceivedNoRequests(insecureSession)
+}
+
+func (s *ExistingDiscoverySessionTestSuite) TestNewerNonLoopbackSessionFile_IsSkipped() {
+	ctx := s.T().Context()
+
+	mockSession := s.startMockMATLAB()
+	sessionDir := sessiondetails.ResolveSessionDir(s.testHome)
+	s.shareMockMATLABIn(mockSession, sessionDir, "loopback.json", map[string]any{"modifiedTime": olderModifiedTime, "instanceID": "loopback"})
+	s.shareMockMATLABIn(mockSession, sessionDir, "remote.json", map[string]any{"modifiedTime": newerModifiedTime, "instanceID": "remote", "host": "remote.invalid"})
+
+	session := s.createSession("--matlab-session-discovery-timeout=10s")
+	defer s.CleanupSession(session, true)
+
+	_, err := session.EvaluateCode(ctx, "disp('loopback')", s.T().TempDir())
+	s.Require().NoError(err)
+
+	s.assertMockReceivedEval(mockSession, "disp('loopback')")
+	s.waitForServerLog(session, "invalid session details: host", 5*time.Second)
+}
+
 // --- Session Helpers ---
 
 func (s *ExistingDiscoverySessionTestSuite) startDiscoverableMockMATLAB() *mockmatlab.Session {
@@ -131,4 +191,11 @@ func (s *ExistingDiscoverySessionTestSuite) startDiscoverableMockMATLAB() *mockm
 	_, err := matlabSession.ShareMATLABSession(s.testHome)
 	s.Require().NoError(err, "should share MATLAB session for discovery")
 	return matlabSession
+}
+
+func (s *ExistingDiscoverySessionTestSuite) shareMockMATLABIn(matlabSession *mockmatlab.Session, sessionDir, fileName string, fields map[string]any) string {
+	s.T().Helper()
+	path, err := matlabSession.ShareMATLABSessionIn(sessionDir, fileName, fields)
+	s.Require().NoError(err, "should share MATLAB session for discovery")
+	return path
 }

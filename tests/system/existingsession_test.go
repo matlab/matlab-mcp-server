@@ -49,6 +49,10 @@ func (s *ExistingSessionTestSuite) SetupSuite() {
 	s.SystemTestSuite.SetupSuite()
 	s.skipIfToolboxUnsupported()
 	s.testHome = matlabtempdir.New(s.T(), "existing-session-home-")
+	// MATLAB writes thisMatlab.pem under the test prefdir. The server rejects a certificate
+	// that other users can write, and the CI temp folder grants them write access, so the
+	// test home is secured like a user profile before MATLAB creates anything in it.
+	s.Require().NoError(sessiondetails.EnsureFolderSecure(s.testHome), "should secure the test home")
 	s.Require().NoError(os.MkdirAll(s.testPrefDir(), 0o700))
 	// Keeps a userpath warning out of the tool output.
 	s.Require().NoError(os.MkdirAll(filepath.Join(s.testHome, "Documents", "MATLAB"), 0o700))

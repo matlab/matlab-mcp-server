@@ -501,6 +501,50 @@ func (_c *MockConfig_LogLevel_Call) RunAndReturn(run func() entities.LogLevel) *
 	return _c
 }
 
+// MATLABSandboxSessionDirectory provides a mock function for the type MockConfig
+func (_mock *MockConfig) MATLABSandboxSessionDirectory() string {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for MATLABSandboxSessionDirectory")
+	}
+
+	var r0 string
+	if returnFunc, ok := ret.Get(0).(func() string); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	return r0
+}
+
+// MockConfig_MATLABSandboxSessionDirectory_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MATLABSandboxSessionDirectory'
+type MockConfig_MATLABSandboxSessionDirectory_Call struct {
+	*mock.Call
+}
+
+// MATLABSandboxSessionDirectory is a helper method to define mock.On call
+func (_e *MockConfig_Expecter) MATLABSandboxSessionDirectory() *MockConfig_MATLABSandboxSessionDirectory_Call {
+	return &MockConfig_MATLABSandboxSessionDirectory_Call{Call: _e.mock.On("MATLABSandboxSessionDirectory")}
+}
+
+func (_c *MockConfig_MATLABSandboxSessionDirectory_Call) Run(run func()) *MockConfig_MATLABSandboxSessionDirectory_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockConfig_MATLABSandboxSessionDirectory_Call) Return(s string) *MockConfig_MATLABSandboxSessionDirectory_Call {
+	_c.Call.Return(s)
+	return _c
+}
+
+func (_c *MockConfig_MATLABSandboxSessionDirectory_Call) RunAndReturn(run func() string) *MockConfig_MATLABSandboxSessionDirectory_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // MATLABSessionConnectionDetails provides a mock function for the type MockConfig
 func (_mock *MockConfig) MATLABSessionConnectionDetails() string {
 	ret := _mock.Called()

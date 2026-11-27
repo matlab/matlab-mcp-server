@@ -5,7 +5,7 @@
 package mocks
 
 import (
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -37,23 +37,63 @@ func (_m *MockSessionSelector) EXPECT() *MockSessionSelector_Expecter {
 	return &MockSessionSelector_Expecter{mock: &_m.Mock}
 }
 
+// MarkSessionAsInactive provides a mock function for the type MockSessionSelector
+func (_mock *MockSessionSelector) MarkSessionAsInactive(details sessiondiscovery.SessionDetails) {
+	_mock.Called(details)
+	return
+}
+
+// MockSessionSelector_MarkSessionAsInactive_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MarkSessionAsInactive'
+type MockSessionSelector_MarkSessionAsInactive_Call struct {
+	*mock.Call
+}
+
+// MarkSessionAsInactive is a helper method to define mock.On call
+//   - details sessiondiscovery.SessionDetails
+func (_e *MockSessionSelector_Expecter) MarkSessionAsInactive(details interface{}) *MockSessionSelector_MarkSessionAsInactive_Call {
+	return &MockSessionSelector_MarkSessionAsInactive_Call{Call: _e.mock.On("MarkSessionAsInactive", details)}
+}
+
+func (_c *MockSessionSelector_MarkSessionAsInactive_Call) Run(run func(details sessiondiscovery.SessionDetails)) *MockSessionSelector_MarkSessionAsInactive_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 sessiondiscovery.SessionDetails
+		if args[0] != nil {
+			arg0 = args[0].(sessiondiscovery.SessionDetails)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSessionSelector_MarkSessionAsInactive_Call) Return() *MockSessionSelector_MarkSessionAsInactive_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockSessionSelector_MarkSessionAsInactive_Call) RunAndReturn(run func(details sessiondiscovery.SessionDetails)) *MockSessionSelector_MarkSessionAsInactive_Call {
+	_c.Run(run)
+	return _c
+}
+
 // SelectSessionToAttachTo provides a mock function for the type MockSessionSelector
-func (_mock *MockSessionSelector) SelectSessionToAttachTo(logger entities.Logger) (embeddedconnector.ConnectionDetails, error) {
+func (_mock *MockSessionSelector) SelectSessionToAttachTo(logger entities.Logger) (sessiondiscovery.DiscoveredSession, error) {
 	ret := _mock.Called(logger)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SelectSessionToAttachTo")
 	}
 
-	var r0 embeddedconnector.ConnectionDetails
+	var r0 sessiondiscovery.DiscoveredSession
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(entities.Logger) (embeddedconnector.ConnectionDetails, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(entities.Logger) (sessiondiscovery.DiscoveredSession, error)); ok {
 		return returnFunc(logger)
 	}
-	if returnFunc, ok := ret.Get(0).(func(entities.Logger) embeddedconnector.ConnectionDetails); ok {
+	if returnFunc, ok := ret.Get(0).(func(entities.Logger) sessiondiscovery.DiscoveredSession); ok {
 		r0 = returnFunc(logger)
 	} else {
-		r0 = ret.Get(0).(embeddedconnector.ConnectionDetails)
+		r0 = ret.Get(0).(sessiondiscovery.DiscoveredSession)
 	}
 	if returnFunc, ok := ret.Get(1).(func(entities.Logger) error); ok {
 		r1 = returnFunc(logger)
@@ -87,12 +127,12 @@ func (_c *MockSessionSelector_SelectSessionToAttachTo_Call) Run(run func(logger 
 	return _c
 }
 
-func (_c *MockSessionSelector_SelectSessionToAttachTo_Call) Return(connectionDetails embeddedconnector.ConnectionDetails, err error) *MockSessionSelector_SelectSessionToAttachTo_Call {
-	_c.Call.Return(connectionDetails, err)
+func (_c *MockSessionSelector_SelectSessionToAttachTo_Call) Return(discoveredSession sessiondiscovery.DiscoveredSession, err error) *MockSessionSelector_SelectSessionToAttachTo_Call {
+	_c.Call.Return(discoveredSession, err)
 	return _c
 }
 
-func (_c *MockSessionSelector_SelectSessionToAttachTo_Call) RunAndReturn(run func(logger entities.Logger) (embeddedconnector.ConnectionDetails, error)) *MockSessionSelector_SelectSessionToAttachTo_Call {
+func (_c *MockSessionSelector_SelectSessionToAttachTo_Call) RunAndReturn(run func(logger entities.Logger) (sessiondiscovery.DiscoveredSession, error)) *MockSessionSelector_SelectSessionToAttachTo_Call {
 	_c.Call.Return(run)
 	return _c
 }

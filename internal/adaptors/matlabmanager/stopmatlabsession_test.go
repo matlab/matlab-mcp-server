@@ -3,6 +3,7 @@
 package matlabmanager_test
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager"
@@ -40,7 +41,7 @@ func TestMATLABManager_StopMATLABSession_HappyPath(t *testing.T) {
 	mockConfigFactory := &mocks.MockConfigFactory{}
 	defer mockConfigFactory.AssertExpectations(t)
 
-	mockSessionClient := &sessionstoremocks.MockMATLABSessionClientWithCleanup{}
+	mockSessionClient := &sessionstoremocks.MockActiveSession{}
 	defer mockSessionClient.AssertExpectations(t)
 
 	expectedSessionID := entities.SessionID(123)
@@ -58,7 +59,7 @@ func TestMATLABManager_StopMATLABSession_HappyPath(t *testing.T) {
 
 	mockSessionStore.EXPECT().
 		Remove(expectedSessionID).
-		Return().
+		Return(mockSessionClient, true).
 		Once()
 
 	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
@@ -138,7 +139,7 @@ func TestMATLABManager_StopMATLABSession_StopSessionError(t *testing.T) {
 	mockConfigFactory := &mocks.MockConfigFactory{}
 	defer mockConfigFactory.AssertExpectations(t)
 
-	mockSessionClient := &sessionstoremocks.MockMATLABSessionClientWithCleanup{}
+	mockSessionClient := &sessionstoremocks.MockActiveSession{}
 	defer mockSessionClient.AssertExpectations(t)
 
 	expectedSessionID := entities.SessionID(123)
@@ -157,7 +158,7 @@ func TestMATLABManager_StopMATLABSession_StopSessionError(t *testing.T) {
 
 	mockSessionStore.EXPECT().
 		Remove(expectedSessionID).
-		Return().
+		Return(mockSessionClient, true).
 		Once()
 
 	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
@@ -167,4 +168,65 @@ func TestMATLABManager_StopMATLABSession_StopSessionError(t *testing.T) {
 
 	// Assert
 	require.ErrorIs(t, err, expectedError)
+}
+
+func TestMATLABManager_StopMATLABSession_ConcurrentStops_StopsSessionOnce(t *testing.T) {
+	// Arrange
+	mockLogger := testutils.NewInspectableLogger()
+
+	mockSessionStore := &mocks.MockMATLABSessionStore{}
+	defer mockSessionStore.AssertExpectations(t)
+
+	mockSessionClient := &sessionstoremocks.MockActiveSession{}
+	defer mockSessionClient.AssertExpectations(t)
+
+	expectedSessionID := entities.SessionID(42)
+	expectedCtx := t.Context()
+
+	mockSessionStore.EXPECT().
+		Get(expectedSessionID).
+		Return(mockSessionClient, nil).
+		Times(2)
+
+	// The first removal wins and stops the session; the second finds nothing to remove.
+	mockSessionStore.EXPECT().
+		Remove(expectedSessionID).
+		Return(mockSessionClient, true).
+		Once()
+
+	mockSessionStore.EXPECT().
+		Remove(expectedSessionID).
+		Return(nil, false).
+		Once()
+
+	mockSessionClient.EXPECT().
+		StopSession(expectedCtx, mockLogger.AsMockArg()).
+		Return(nil).
+		Once()
+
+	manager := matlabmanager.New(&mocks.MockConfigFactory{}, &mocks.MockMATLABServices{}, mockSessionStore, &mocks.MockMATLABSessionClientFactory{}, &mocks.MockSessionSelector{}, &mocks.MockMCPClientInfoProvider{}, &mocks.MockConnectionIndicator{})
+
+	// Act
+	errs := make(chan error, 2)
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Go(func() {
+			errs <- manager.StopMATLABSession(expectedCtx, mockLogger, expectedSessionID)
+		})
+	}
+	wg.Wait()
+	close(errs)
+
+	// Assert: exactly one stop succeeds, and the other reports that the session is already stopped.
+	var succeeded, alreadyStopped int
+	for err := range errs {
+		if err == nil {
+			succeeded++
+			continue
+		}
+		require.ErrorContains(t, err, "already stopped")
+		alreadyStopped++
+	}
+	assert.Equal(t, 1, succeeded)
+	assert.Equal(t, 1, alreadyStopped)
 }

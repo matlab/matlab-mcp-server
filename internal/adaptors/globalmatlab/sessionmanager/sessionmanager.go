@@ -23,7 +23,7 @@ type ConfigFactory interface {
 }
 
 type MATLABManager interface {
-	StartMATLABSession(ctx context.Context, sessionLogger entities.Logger, startRequest entities.SessionDetails) (entities.SessionID, error)
+	StartMATLABSession(ctx context.Context, sessionLogger entities.Logger, startRequest entities.SessionStartRequest) (entities.SessionID, error)
 	StopMATLABSession(ctx context.Context, sessionLogger entities.Logger, sessionID entities.SessionID) error
 	GetMATLABSessionClient(ctx context.Context, sessionLogger entities.Logger, sessionID entities.SessionID) (entities.MATLABSessionClient, error)
 	GetSessionCorrelationID(sessionID entities.SessionID) string

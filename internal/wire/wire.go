@@ -16,7 +16,9 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/application/parameter/defaultparameters/selector"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/application/parameter/parser"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/buildinfo"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/filepermissions"
 	files "github.com/matlab/matlab-mcp-server/internal/adaptors/filesystem/files"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/filewatcher"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/globalmatlab"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/globalmatlab/sessionmanager"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/globalmatlab/sessionmanager/matlabstartingdirselector"
@@ -109,6 +111,7 @@ type Application struct {
 	LoggerFactory       *logger.Factory
 	// Exposed for integration testing
 	LocalMATLABSessionStarter *localmatlabsession.Starter
+	PermissionsChecker        *filepermissions.Checker
 }
 
 type ApplicationDefinition interface {
@@ -451,14 +454,29 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 		matlabsessionclient.NewFactory,
 		wire.Bind(new(matlabsessionclient.HttpClientFactory), new(*httpclient.Factory)),
 
+		// File Watcher
+		filewatcher.New,
+		wire.Bind(new(filewatcher.LifecycleSignaler), new(*lifecyclesignaler.LifecycleSignaler)),
+		wire.Bind(new(filewatcher.LoggerFactory), new(*logger.Factory)),
+		wire.Bind(new(filewatcher.OSLayer), new(*osfacade.OsFacade)),
+		wire.Bind(new(sessiondiscovery.FileWatcherFactory), new(*filewatcher.PollingWatcherFactory)),
+
 		// Session Discovery
 		sessiondiscovery.New,
 		wire.Bind(new(sessiondiscovery.AppDataDirGetter), new(*appdatadir.Getter)),
+		wire.Bind(new(sessiondiscovery.SandboxDataDirGetter), new(*appdatadir.Getter)),
 		wire.Bind(new(sessiondiscovery.OSLayer), new(*osfacade.OsFacade)),
+		wire.Bind(new(sessiondiscovery.FilepathLayer), new(*filefacade.FileFacade)),
+		wire.Bind(new(sessiondiscovery.PermissionsChecker), new(*filepermissions.Checker)),
+
+		// File Permissions
+		filepermissions.New,
+		wire.Bind(new(filepermissions.OSLayer), new(*osfacade.OsFacade)),
 
 		// App Data Dir
 		appdatadir.New,
 		wire.Bind(new(appdatadir.OSLayer), new(*osfacade.OsFacade)),
+		wire.Bind(new(appdatadir.ConfigFactory), new(*config.Factory)),
 
 		// Shared Dependencies
 

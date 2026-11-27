@@ -8,7 +8,7 @@ import (
 	"context"
 
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/datatypes"
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -92,23 +92,23 @@ func (_c *MockMATLABServices_ListDiscoveredMatlabInfo_Call) RunAndReturn(run fun
 }
 
 // StartLocalMATLABSession provides a mock function for the type MockMATLABServices
-func (_mock *MockMATLABServices) StartLocalMATLABSession(ctx context.Context, logger entities.Logger, request datatypes.LocalSessionDetails) (embeddedconnector.ConnectionDetails, func() error, error) {
+func (_mock *MockMATLABServices) StartLocalMATLABSession(ctx context.Context, logger entities.Logger, request datatypes.LocalSessionDetails) (sessiondiscovery.SessionDetails, func() error, error) {
 	ret := _mock.Called(ctx, logger, request)
 
 	if len(ret) == 0 {
 		panic("no return value specified for StartLocalMATLABSession")
 	}
 
-	var r0 embeddedconnector.ConnectionDetails
+	var r0 sessiondiscovery.SessionDetails
 	var r1 func() error
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, datatypes.LocalSessionDetails) (embeddedconnector.ConnectionDetails, func() error, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, datatypes.LocalSessionDetails) (sessiondiscovery.SessionDetails, func() error, error)); ok {
 		return returnFunc(ctx, logger, request)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, datatypes.LocalSessionDetails) embeddedconnector.ConnectionDetails); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, datatypes.LocalSessionDetails) sessiondiscovery.SessionDetails); ok {
 		r0 = returnFunc(ctx, logger, request)
 	} else {
-		r0 = ret.Get(0).(embeddedconnector.ConnectionDetails)
+		r0 = ret.Get(0).(sessiondiscovery.SessionDetails)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, entities.Logger, datatypes.LocalSessionDetails) func() error); ok {
 		r1 = returnFunc(ctx, logger, request)
@@ -161,12 +161,12 @@ func (_c *MockMATLABServices_StartLocalMATLABSession_Call) Run(run func(ctx cont
 	return _c
 }
 
-func (_c *MockMATLABServices_StartLocalMATLABSession_Call) Return(connectionDetails embeddedconnector.ConnectionDetails, fn func() error, err error) *MockMATLABServices_StartLocalMATLABSession_Call {
-	_c.Call.Return(connectionDetails, fn, err)
+func (_c *MockMATLABServices_StartLocalMATLABSession_Call) Return(sessionDetails sessiondiscovery.SessionDetails, fn func() error, err error) *MockMATLABServices_StartLocalMATLABSession_Call {
+	_c.Call.Return(sessionDetails, fn, err)
 	return _c
 }
 
-func (_c *MockMATLABServices_StartLocalMATLABSession_Call) RunAndReturn(run func(ctx context.Context, logger entities.Logger, request datatypes.LocalSessionDetails) (embeddedconnector.ConnectionDetails, func() error, error)) *MockMATLABServices_StartLocalMATLABSession_Call {
+func (_c *MockMATLABServices_StartLocalMATLABSession_Call) RunAndReturn(run func(ctx context.Context, logger entities.Logger, request datatypes.LocalSessionDetails) (sessiondiscovery.SessionDetails, func() error, error)) *MockMATLABServices_StartLocalMATLABSession_Call {
 	_c.Call.Return(run)
 	return _c
 }

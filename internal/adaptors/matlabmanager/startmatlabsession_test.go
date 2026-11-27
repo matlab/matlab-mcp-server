@@ -13,6 +13,7 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/datatypes"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionstore"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 	"github.com/matlab/matlab-mcp-server/internal/testutils"
 	mocks "github.com/matlab/matlab-mcp-server/mocks/adaptors/matlabmanager"
@@ -21,6 +22,15 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
+
+// ctxWithDeadline matches the context handed to greeting/title tasks, which
+// asyncrunner derives from context.Background() with a timeout.
+func ctxWithDeadline() interface{} {
+	return mock.MatchedBy(func(ctx context.Context) bool {
+		_, hasDeadline := ctx.Deadline()
+		return hasDeadline
+	})
+}
 
 func TestMATLABManager_StartMATLABSession_HappyPath(t *testing.T) {
 	// Arrange
@@ -72,7 +82,7 @@ func TestMATLABManager_StartMATLABSession_HappyPath(t *testing.T) {
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
-		Return(connectionDetails, sessionCleanupFunc, nil).
+		Return(localSessionDetails(connectionDetails, "test-instance-id"), sessionCleanupFunc, nil).
 		Once()
 
 	mockClientFactory.EXPECT().
@@ -92,8 +102,8 @@ func TestMATLABManager_StartMATLABSession_HappyPath(t *testing.T) {
 		Once()
 
 	mockSessionStore.EXPECT().
-		Add(mock.AnythingOfType("*matlabmanager.cleanupSessionClient"), expectedCorrelationID).
-		Return(expectedSessionID).
+		Add(mock.AnythingOfType("*matlabmanager.matlabSessionClient"), expectedCorrelationID).
+		Return(expectedSessionID, true, nil).
 		Once()
 
 	mockClientInfoProvider.EXPECT().
@@ -102,18 +112,12 @@ func TestMATLABManager_StartMATLABSession_HappyPath(t *testing.T) {
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ApplyConnectedTitle(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ApplyConnectedTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return("", nil).
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ShowGreeting(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ShowGreeting(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return(nil).
 		Once()
 
@@ -187,9 +191,11 @@ func TestMATLABManager_StartMATLABSession_NoDesktop_GreetingReceivesShowMATLABDe
 
 	expectedCtx := t.Context()
 
+	expectedCorrelationID := "abc-123"
+
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
-		Return(connectionDetails, sessionCleanupFunc, nil).
+		Return(localSessionDetails(connectionDetails, "test-instance-id"), sessionCleanupFunc, nil).
 		Once()
 
 	mockClientFactory.EXPECT().
@@ -199,12 +205,12 @@ func TestMATLABManager_StartMATLABSession_NoDesktop_GreetingReceivesShowMATLABDe
 
 	mockSessionClient.EXPECT().
 		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: "abc-123"}, nil).
+		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
-		Add(mock.AnythingOfType("*matlabmanager.cleanupSessionClient"), mock.AnythingOfType("string")).
-		Return(expectedSessionID).
+		Add(mock.AnythingOfType("*matlabmanager.matlabSessionClient"), expectedCorrelationID).
+		Return(expectedSessionID, true, nil).
 		Once()
 
 	mockClientInfoProvider.EXPECT().
@@ -213,18 +219,12 @@ func TestMATLABManager_StartMATLABSession_NoDesktop_GreetingReceivesShowMATLABDe
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ApplyConnectedTitle(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ApplyConnectedTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return("", nil).
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ShowGreeting(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ShowGreeting(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return(nil).
 		Once()
 
@@ -298,9 +298,11 @@ func TestMATLABManager_StartMATLABSession_GreetingError_IsSwallowed(t *testing.T
 
 	expectedCtx := t.Context()
 
+	expectedCorrelationID := "corr-id"
+
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
-		Return(connectionDetails, sessionCleanupFunc, nil).
+		Return(localSessionDetails(connectionDetails, "test-instance-id"), sessionCleanupFunc, nil).
 		Once()
 
 	mockClientFactory.EXPECT().
@@ -310,12 +312,12 @@ func TestMATLABManager_StartMATLABSession_GreetingError_IsSwallowed(t *testing.T
 
 	mockSessionClient.EXPECT().
 		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: "corr-id"}, nil).
+		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
-		Add(mock.AnythingOfType("*matlabmanager.cleanupSessionClient"), mock.AnythingOfType("string")).
-		Return(expectedSessionID).
+		Add(mock.AnythingOfType("*matlabmanager.matlabSessionClient"), expectedCorrelationID).
+		Return(expectedSessionID, true, nil).
 		Once()
 
 	mockClientInfoProvider.EXPECT().
@@ -323,13 +325,11 @@ func TestMATLABManager_StartMATLABSession_GreetingError_IsSwallowed(t *testing.T
 		Return(clientInfo).
 		Once()
 
+	// gate greeting behind title so the Warn write can't race with the title task formatting the logger
 	titleArgsFormatted := make(chan struct{})
 
 	mockConnectionIndicator.EXPECT().
-		ApplyConnectedTitle(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ApplyConnectedTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Run(func(context.Context, entities.Logger, entities.MATLABSessionClient, entities.GreetingInfo) {
 			close(titleArgsFormatted)
 		}).
@@ -337,10 +337,7 @@ func TestMATLABManager_StartMATLABSession_GreetingError_IsSwallowed(t *testing.T
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ShowGreeting(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ShowGreeting(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Run(func(context.Context, entities.Logger, entities.MATLABSessionClient, entities.GreetingInfo) {
 			<-titleArgsFormatted
 		}).
@@ -409,7 +406,7 @@ func TestMATLABManager_StartMATLABSession_MATLABServicesError(t *testing.T) {
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
-		Return(embeddedconnector.ConnectionDetails{}, nil, expectedError).
+		Return(sessiondiscovery.SessionDetails{}, nil, expectedError).
 		Once()
 
 	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
@@ -472,7 +469,7 @@ func TestMATLABManager_StartMATLABSession_ClientFactoryError(t *testing.T) {
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
-		Return(connectionDetails, sessionCleanupFunc, nil).
+		Return(localSessionDetails(connectionDetails, "test-instance-id"), sessionCleanupFunc, nil).
 		Once()
 
 	mockClientFactory.EXPECT().
@@ -497,12 +494,9 @@ func TestMATLABManager_StartMATLABSession_ClientFactoryError(t *testing.T) {
 	assert.True(t, cleanupCalled, "session cleanup should be called when client factory fails")
 }
 
-func TestMATLABManager_StartMATLABSession_AttachToExistingSession_HappyPath(t *testing.T) {
+func TestMATLABManager_StartMATLABSession_LocalSession_PopulatesSessionDetails(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
-
-	mockConfigFactory := &mocks.MockConfigFactory{}
-	defer mockConfigFactory.AssertExpectations(t)
 
 	mockMATLABServices := &mocks.MockMATLABServices{}
 	defer mockMATLABServices.AssertExpectations(t)
@@ -522,52 +516,55 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_HappyPath(t *t
 	mockConnectionIndicator := &mocks.MockConnectionIndicator{}
 	defer mockConnectionIndicator.AssertExpectations(t)
 
-	mockSessionClient := &entitiesmocks.MockMATLABSessionClient{}
-	defer mockSessionClient.AssertExpectations(t)
+	mockConfigFactory := &mocks.MockConfigFactory{}
+	defer mockConfigFactory.AssertExpectations(t)
 
-	expectedSessionID := entities.SessionID(42)
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
-		Host:           "localhost",
-		Port:           "31515",
-		APIKey:         "test-api-key",
-		CertificatePEM: []byte("cert-content"),
+	mockSessionClient := &entitiesmocks.MockMATLABSessionClient{}
+	expectedMATLABRoot := filepath.Join("path", "to", "matlab", "R2023a")
+	expectedSessionID := entities.SessionID(123)
+	expectedInstanceID := "test-instance-id"
+
+	connectionDetails := embeddedconnector.ConnectionDetails{
+		Host:     "localhost",
+		Port:     "1234",
+		BasePath: "/matlab",
 	}
 
-	clientInfo := entities.MCPClientInfo{Title: "Claude Code", Name: "claude"}
+	sessionCleanupFunc := func() error { return nil }
 
-	expectedGreetingInfo := entities.GreetingInfo{ClientInfo: clientInfo, ShowMATLABDesktop: true}
+	expectedLocalSessionDetails := datatypes.LocalSessionDetails{
+		MATLABRoot:             expectedMATLABRoot,
+		IsStartingDirectorySet: false,
+	}
+
+	clientInfo := entities.MCPClientInfo{Title: "Visual Studio Code", Name: "vscode"}
+
+	expectedGreetingInfo := entities.GreetingInfo{ClientInfo: clientInfo, ShowMATLABDesktop: false}
 
 	expectedCtx := t.Context()
 
-	mockSessionSelector.EXPECT().
-		SelectSessionToAttachTo(mockLogger.AsMockArg()).
-		Return(expectedConnectionDetails, nil).
+	expectedCorrelationID := "corr-id"
+
+	mockMATLABServices.EXPECT().
+		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
+		Return(localSessionDetails(connectionDetails, expectedInstanceID), sessionCleanupFunc, nil).
 		Once()
 
 	mockClientFactory.EXPECT().
-		New(expectedConnectionDetails).
+		New(connectionDetails).
 		Return(mockSessionClient, nil).
 		Once()
 
 	mockSessionClient.EXPECT().
-		Ping(expectedCtx, mockLogger.AsMockArg()).
-		Return(entities.PingResponse{IsAlive: true}).
-		Once()
-
-	expectedCorrelationIDRequest := entities.EvalRequest{
-		Code: matlabmanager.CorrelationIDRetrievalCode,
-	}
-
-	expectedCorrelationID := "abc-123"
-
-	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), expectedCorrelationIDRequest).
+		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
 		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
 		Once()
 
+	var capturedSession matlabsessionstore.ActiveSession
 	mockSessionStore.EXPECT().
-		Add(mock.AnythingOfType("*matlabmanager.cleanupSessionClient"), expectedCorrelationID).
-		Return(expectedSessionID).
+		Add(mock.AnythingOfType("*matlabmanager.matlabSessionClient"), expectedCorrelationID).
+		Run(func(session matlabsessionstore.ActiveSession, _ string) { capturedSession = session }).
+		Return(expectedSessionID, true, nil).
 		Once()
 
 	mockClientInfoProvider.EXPECT().
@@ -576,28 +573,27 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_HappyPath(t *t
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ApplyConnectedTitle(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ApplyConnectedTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return("", nil).
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ShowGreeting(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ShowGreeting(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return(nil).
 		Once()
 
 	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
 
+	startRequest := entities.LocalSessionDetails{
+		MATLABRoot:             expectedMATLABRoot,
+		IsStartingDirectorySet: false,
+	}
+
 	// Act
 	var sessionID entities.SessionID
 	var err error
 	synctest.Test(t, func(t *testing.T) {
-		sessionID, err = manager.StartMATLABSession(expectedCtx, mockLogger, entities.AttachToExistingSession{})
+		sessionID, err = manager.StartMATLABSession(expectedCtx, mockLogger, startRequest)
 		// The greeting and title run asynchronously; drain both goroutines before asserting.
 		synctest.Wait()
 	})
@@ -605,162 +601,13 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_HappyPath(t *t
 	// Assert
 	require.NoError(t, err)
 	assert.Equal(t, expectedSessionID, sessionID)
-}
 
-func TestMATLABManager_StartMATLABSession_AttachToExistingSession_SessionSelectorError(t *testing.T) {
-	// Arrange
-	mockLogger := testutils.NewInspectableLogger()
-
-	mockConfigFactory := &mocks.MockConfigFactory{}
-	defer mockConfigFactory.AssertExpectations(t)
-
-	mockMATLABServices := &mocks.MockMATLABServices{}
-	defer mockMATLABServices.AssertExpectations(t)
-
-	mockSessionStore := &mocks.MockMATLABSessionStore{}
-	defer mockSessionStore.AssertExpectations(t)
-
-	mockClientFactory := &mocks.MockMATLABSessionClientFactory{}
-	defer mockClientFactory.AssertExpectations(t)
-
-	mockSessionSelector := &mocks.MockSessionSelector{}
-	defer mockSessionSelector.AssertExpectations(t)
-
-	mockClientInfoProvider := &mocks.MockMCPClientInfoProvider{}
-	defer mockClientInfoProvider.AssertExpectations(t)
-
-	mockConnectionIndicator := &mocks.MockConnectionIndicator{}
-	defer mockConnectionIndicator.AssertExpectations(t)
-
-	expectedCtx := t.Context()
-
-	mockSessionSelector.EXPECT().
-		SelectSessionToAttachTo(mockLogger.AsMockArg()).
-		Return(embeddedconnector.ConnectionDetails{}, assert.AnError).
-		Once()
-
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
-
-	// Act
-	sessionID, err := manager.StartMATLABSession(expectedCtx, mockLogger, entities.AttachToExistingSession{})
-
-	// Assert
-	require.ErrorIs(t, err, assert.AnError)
-	assert.Empty(t, sessionID)
-}
-
-func TestMATLABManager_StartMATLABSession_AttachToExistingSession_ClientFactoryError(t *testing.T) {
-	// Arrange
-	mockLogger := testutils.NewInspectableLogger()
-
-	mockConfigFactory := &mocks.MockConfigFactory{}
-	defer mockConfigFactory.AssertExpectations(t)
-
-	mockMATLABServices := &mocks.MockMATLABServices{}
-	defer mockMATLABServices.AssertExpectations(t)
-
-	mockSessionStore := &mocks.MockMATLABSessionStore{}
-	defer mockSessionStore.AssertExpectations(t)
-
-	mockClientFactory := &mocks.MockMATLABSessionClientFactory{}
-	defer mockClientFactory.AssertExpectations(t)
-
-	mockSessionSelector := &mocks.MockSessionSelector{}
-	defer mockSessionSelector.AssertExpectations(t)
-
-	mockClientInfoProvider := &mocks.MockMCPClientInfoProvider{}
-	defer mockClientInfoProvider.AssertExpectations(t)
-
-	mockConnectionIndicator := &mocks.MockConnectionIndicator{}
-	defer mockConnectionIndicator.AssertExpectations(t)
-
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
-		Host:           "localhost",
-		Port:           "31515",
-		APIKey:         "key",
-		CertificatePEM: []byte("cert"),
-	}
-	expectedCtx := t.Context()
-
-	mockSessionSelector.EXPECT().
-		SelectSessionToAttachTo(mockLogger.AsMockArg()).
-		Return(expectedConnectionDetails, nil).
-		Once()
-
-	mockClientFactory.EXPECT().
-		New(expectedConnectionDetails).
-		Return(nil, assert.AnError).
-		Once()
-
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
-
-	// Act
-	sessionID, err := manager.StartMATLABSession(expectedCtx, mockLogger, entities.AttachToExistingSession{})
-
-	// Assert
-	require.ErrorIs(t, err, assert.AnError)
-	assert.Empty(t, sessionID)
-}
-
-func TestMATLABManager_StartMATLABSession_AttachToExistingSession_PingFailure(t *testing.T) {
-	// Arrange
-	mockLogger := testutils.NewInspectableLogger()
-
-	mockConfigFactory := &mocks.MockConfigFactory{}
-	defer mockConfigFactory.AssertExpectations(t)
-
-	mockMATLABServices := &mocks.MockMATLABServices{}
-	defer mockMATLABServices.AssertExpectations(t)
-
-	mockSessionStore := &mocks.MockMATLABSessionStore{}
-	defer mockSessionStore.AssertExpectations(t)
-
-	mockClientFactory := &mocks.MockMATLABSessionClientFactory{}
-	defer mockClientFactory.AssertExpectations(t)
-
-	mockSessionSelector := &mocks.MockSessionSelector{}
-	defer mockSessionSelector.AssertExpectations(t)
-
-	mockClientInfoProvider := &mocks.MockMCPClientInfoProvider{}
-	defer mockClientInfoProvider.AssertExpectations(t)
-
-	mockConnectionIndicator := &mocks.MockConnectionIndicator{}
-	defer mockConnectionIndicator.AssertExpectations(t)
-
-	mockSessionClient := &entitiesmocks.MockMATLABSessionClient{}
-	defer mockSessionClient.AssertExpectations(t)
-
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
-		Host:           "localhost",
-		Port:           "31515",
-		APIKey:         "test-api-key",
-		CertificatePEM: []byte("cert-content"),
-	}
-	expectedCtx := t.Context()
-
-	mockSessionSelector.EXPECT().
-		SelectSessionToAttachTo(mockLogger.AsMockArg()).
-		Return(expectedConnectionDetails, nil).
-		Once()
-
-	mockClientFactory.EXPECT().
-		New(expectedConnectionDetails).
-		Return(mockSessionClient, nil).
-		Once()
-
-	mockSessionClient.EXPECT().
-		Ping(expectedCtx, mockLogger.AsMockArg()).
-		Return(entities.PingResponse{IsAlive: false}).
-		Once()
-
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
-
-	// Act
-	sessionID, err := manager.StartMATLABSession(expectedCtx, mockLogger, entities.AttachToExistingSession{})
-
-	// Assert
-	require.ErrorIs(t, err, matlabmanager.ErrMATLABSessionNotAlive)
-	assert.Empty(t, sessionID)
+	expectedFingerprint := entities.ComputeSessionFingerprint(entities.SessionTypeUnrestricted, connectionDetails.ConnectionType, connectionDetails.Host, connectionDetails.Port, connectionDetails.BasePath, expectedInstanceID)
+	capturedDetails := capturedSession.SessionDetails()
+	assert.Equal(t, entities.SessionTypeUnrestricted, capturedDetails.SessionType)
+	assert.Equal(t, expectedInstanceID, capturedDetails.InstanceID)
+	assert.Equal(t, connectionDetails, capturedDetails.ConnectionDetails)
+	assert.Equal(t, expectedFingerprint, capturedDetails.Fingerprint)
 }
 
 func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalsExitThenCleanup(t *testing.T) {
@@ -814,11 +661,13 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalsExitThenCleanup(
 
 	expectedCtx := t.Context()
 
-	var capturedClient matlabsessionstore.MATLABSessionClientWithCleanup
+	var capturedSession matlabsessionstore.ActiveSession
+
+	expectedCorrelationID := "corr-id"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
-		Return(connectionDetails, sessionCleanupFunc, nil).
+		Return(localSessionDetails(connectionDetails, "test-instance-id"), sessionCleanupFunc, nil).
 		Once()
 
 	mockClientFactory.EXPECT().
@@ -828,15 +677,13 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalsExitThenCleanup(
 
 	mockSessionClient.EXPECT().
 		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: "corr-id"}, nil).
+		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
-		Add(mock.AnythingOfType("*matlabmanager.cleanupSessionClient"), mock.AnythingOfType("string")).
-		Run(func(client matlabsessionstore.MATLABSessionClientWithCleanup, _ string) {
-			capturedClient = client
-		}).
-		Return(expectedSessionID).
+		Add(mock.AnythingOfType("*matlabmanager.matlabSessionClient"), expectedCorrelationID).
+		Run(func(session matlabsessionstore.ActiveSession, _ string) { capturedSession = session }).
+		Return(expectedSessionID, true, nil).
 		Once()
 
 	mockClientInfoProvider.EXPECT().
@@ -845,22 +692,17 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalsExitThenCleanup(
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ApplyConnectedTitle(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ApplyConnectedTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return("", nil).
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ShowGreeting(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ShowGreeting(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return(nil).
 		Once()
 
-	// The teardown closure evals exit() through the gate client, then runs cleanup.
+	// Teardown evals exit() on the raw connector (added last, so LIFO runs it first),
+	// then runs session cleanup.
 	mockSessionClient.EXPECT().
 		Eval(mock.Anything, mockLogger.AsMockArg(), entities.EvalRequest{Code: "exit()"}).
 		Return(entities.EvalResponse{}, nil).
@@ -879,9 +721,9 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalsExitThenCleanup(
 	synctest.Test(t, func(t *testing.T) {
 		_, err := manager.StartMATLABSession(expectedCtx, mockLogger, startRequest)
 		require.NoError(t, err)
-		// Greeting and title run asynchronously; drain both so the gate is open before teardown.
+		// Greeting and title run asynchronously; drain both before teardown.
 		synctest.Wait()
-		stopErr = capturedClient.StopSession(t.Context(), mockLogger)
+		stopErr = capturedSession.StopSession(t.Context(), mockLogger)
 	})
 
 	// Assert
@@ -889,7 +731,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalsExitThenCleanup(
 	assert.True(t, cleanupCalled, "session cleanup should run after exit() succeeds")
 }
 
-func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalError_SkipsCleanup(t *testing.T) {
+func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalError_StillRunsCleanup(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
@@ -941,11 +783,13 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalError_SkipsCleanu
 	expectedCtx := t.Context()
 	expectedError := assert.AnError
 
-	var capturedClient matlabsessionstore.MATLABSessionClientWithCleanup
+	var capturedSession matlabsessionstore.ActiveSession
+
+	expectedCorrelationID := "corr-id"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
-		Return(connectionDetails, sessionCleanupFunc, nil).
+		Return(localSessionDetails(connectionDetails, "test-instance-id"), sessionCleanupFunc, nil).
 		Once()
 
 	mockClientFactory.EXPECT().
@@ -955,15 +799,13 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalError_SkipsCleanu
 
 	mockSessionClient.EXPECT().
 		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: "corr-id"}, nil).
+		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
-		Add(mock.AnythingOfType("*matlabmanager.cleanupSessionClient"), mock.AnythingOfType("string")).
-		Run(func(client matlabsessionstore.MATLABSessionClientWithCleanup, _ string) {
-			capturedClient = client
-		}).
-		Return(expectedSessionID).
+		Add(mock.AnythingOfType("*matlabmanager.matlabSessionClient"), expectedCorrelationID).
+		Run(func(session matlabsessionstore.ActiveSession, _ string) { capturedSession = session }).
+		Return(expectedSessionID, true, nil).
 		Once()
 
 	mockClientInfoProvider.EXPECT().
@@ -972,22 +814,17 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalError_SkipsCleanu
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ApplyConnectedTitle(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ApplyConnectedTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return("", nil).
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ShowGreeting(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ShowGreeting(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return(nil).
 		Once()
 
-	// exit() fails, so the closure returns early and never reaches cleanup.
+	// exit() fails, but process cleanup must still run so the process and temp files
+	// are not leaked. Its error is aggregated into StopSession's result.
 	mockSessionClient.EXPECT().
 		Eval(mock.Anything, mockLogger.AsMockArg(), entities.EvalRequest{Code: "exit()"}).
 		Return(entities.EvalResponse{}, expectedError).
@@ -1006,14 +843,14 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalError_SkipsCleanu
 	synctest.Test(t, func(t *testing.T) {
 		_, err := manager.StartMATLABSession(expectedCtx, mockLogger, startRequest)
 		require.NoError(t, err)
-		// Greeting and title run asynchronously; drain both so the gate is open before teardown.
+		// Greeting and title run asynchronously; drain both before teardown.
 		synctest.Wait()
-		stopErr = capturedClient.StopSession(t.Context(), mockLogger)
+		stopErr = capturedSession.StopSession(t.Context(), mockLogger)
 	})
 
 	// Assert
 	require.ErrorIs(t, stopErr, expectedError)
-	assert.False(t, cleanupCalled, "session cleanup should be skipped when exit() fails")
+	assert.True(t, cleanupCalled, "session cleanup must still run even when exit() fails")
 }
 
 func TestMATLABManager_StartMATLABSession_LocalStopSession_PendingGreetingWithDeadline_StillRunsCleanup(t *testing.T) {
@@ -1067,11 +904,13 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_PendingGreetingWithDe
 
 	expectedCtx := t.Context()
 
-	var capturedClient matlabsessionstore.MATLABSessionClientWithCleanup
+	var capturedSession matlabsessionstore.ActiveSession
+
+	expectedCorrelationID := "corr-id"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
-		Return(connectionDetails, sessionCleanupFunc, nil).
+		Return(localSessionDetails(connectionDetails, "test-instance-id"), sessionCleanupFunc, nil).
 		Once()
 
 	mockClientFactory.EXPECT().
@@ -1081,15 +920,13 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_PendingGreetingWithDe
 
 	mockSessionClient.EXPECT().
 		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: "corr-id"}, nil).
+		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
-		Add(mock.AnythingOfType("*matlabmanager.cleanupSessionClient"), mock.AnythingOfType("string")).
-		Run(func(client matlabsessionstore.MATLABSessionClientWithCleanup, _ string) {
-			capturedClient = client
-		}).
-		Return(expectedSessionID).
+		Add(mock.AnythingOfType("*matlabmanager.matlabSessionClient"), expectedCorrelationID).
+		Run(func(session matlabsessionstore.ActiveSession, _ string) { capturedSession = session }).
+		Return(expectedSessionID, true, nil).
 		Once()
 
 	mockClientInfoProvider.EXPECT().
@@ -1098,10 +935,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_PendingGreetingWithDe
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ApplyConnectedTitle(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ApplyConnectedTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return("", nil).
 		Once()
 
@@ -1109,17 +943,15 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_PendingGreetingWithDe
 	var releaseGreeting chan struct{}
 
 	mockConnectionIndicator.EXPECT().
-		ShowGreeting(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ShowGreeting(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Run(func(_ context.Context, _ entities.Logger, _ entities.MATLABSessionClient, _ entities.GreetingInfo) {
 			<-releaseGreeting
 		}).
 		Return(nil).
 		Once()
 
-	// exit() returns the ctx error, mirroring the real HTTP client failing on an expired ctx.
+	// Teardown evals exit() on the raw connector, so it does not wait on the pending
+	// greeting; with the stop context still valid, exit() succeeds and cleanup runs.
 	mockSessionClient.EXPECT().
 		Eval(mock.Anything, mockLogger.AsMockArg(), entities.EvalRequest{Code: "exit()"}).
 		RunAndReturn(func(ctx context.Context, _ entities.Logger, _ entities.EvalRequest) (entities.EvalResponse, error) {
@@ -1147,7 +979,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_PendingGreetingWithDe
 		// the greeting timeout, so anything that waits on the pending greeting burns it.
 		stopCtx, cancel := context.WithTimeout(t.Context(), 1*time.Second)
 		defer cancel()
-		stopErr = capturedClient.StopSession(stopCtx, mockLogger)
+		stopErr = capturedSession.StopSession(stopCtx, mockLogger)
 
 		close(releaseGreeting)
 		synctest.Wait()
@@ -1209,11 +1041,13 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_CleanupError_IsPropag
 
 	expectedCtx := t.Context()
 
-	var capturedClient matlabsessionstore.MATLABSessionClientWithCleanup
+	var capturedSession matlabsessionstore.ActiveSession
+
+	expectedCorrelationID := "corr-id"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
-		Return(connectionDetails, sessionCleanupFunc, nil).
+		Return(localSessionDetails(connectionDetails, "test-instance-id"), sessionCleanupFunc, nil).
 		Once()
 
 	mockClientFactory.EXPECT().
@@ -1223,15 +1057,13 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_CleanupError_IsPropag
 
 	mockSessionClient.EXPECT().
 		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: "corr-id"}, nil).
+		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
-		Add(mock.AnythingOfType("*matlabmanager.cleanupSessionClient"), mock.AnythingOfType("string")).
-		Run(func(client matlabsessionstore.MATLABSessionClientWithCleanup, _ string) {
-			capturedClient = client
-		}).
-		Return(expectedSessionID).
+		Add(mock.AnythingOfType("*matlabmanager.matlabSessionClient"), expectedCorrelationID).
+		Run(func(session matlabsessionstore.ActiveSession, _ string) { capturedSession = session }).
+		Return(expectedSessionID, true, nil).
 		Once()
 
 	mockClientInfoProvider.EXPECT().
@@ -1240,18 +1072,12 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_CleanupError_IsPropag
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ApplyConnectedTitle(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ApplyConnectedTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return("", nil).
 		Once()
 
 	mockConnectionIndicator.EXPECT().
-		ShowGreeting(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
+		ShowGreeting(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
 		Return(nil).
 		Once()
 
@@ -1274,130 +1100,23 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_CleanupError_IsPropag
 	synctest.Test(t, func(t *testing.T) {
 		_, err := manager.StartMATLABSession(expectedCtx, mockLogger, startRequest)
 		require.NoError(t, err)
-		// Greeting and title run asynchronously; drain both so the gate is open before teardown.
+		// Greeting and title run asynchronously; drain both before teardown.
 		synctest.Wait()
-		stopErr = capturedClient.StopSession(t.Context(), mockLogger)
+		stopErr = capturedSession.StopSession(t.Context(), mockLogger)
 	})
 
 	// Assert
 	require.ErrorIs(t, stopErr, expectedCleanupError)
 }
 
-func TestMATLABManager_StartMATLABSession_AttachToExistingSession_StopSession_RestoresTitleAndSkipsTeardown(t *testing.T) {
-	// Arrange
-	mockLogger := testutils.NewInspectableLogger()
-
-	mockConfigFactory := &mocks.MockConfigFactory{}
-	defer mockConfigFactory.AssertExpectations(t)
-
-	mockMATLABServices := &mocks.MockMATLABServices{}
-	defer mockMATLABServices.AssertExpectations(t)
-
-	mockSessionStore := &mocks.MockMATLABSessionStore{}
-	defer mockSessionStore.AssertExpectations(t)
-
-	mockClientFactory := &mocks.MockMATLABSessionClientFactory{}
-	defer mockClientFactory.AssertExpectations(t)
-
-	mockSessionSelector := &mocks.MockSessionSelector{}
-	defer mockSessionSelector.AssertExpectations(t)
-
-	mockClientInfoProvider := &mocks.MockMCPClientInfoProvider{}
-	defer mockClientInfoProvider.AssertExpectations(t)
-
-	mockConnectionIndicator := &mocks.MockConnectionIndicator{}
-	defer mockConnectionIndicator.AssertExpectations(t)
-
-	mockSessionClient := &entitiesmocks.MockMATLABSessionClient{}
-	defer mockSessionClient.AssertExpectations(t)
-
-	expectedSessionID := entities.SessionID(42)
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
-		Host:           "localhost",
-		Port:           "31515",
-		APIKey:         "test-api-key",
-		CertificatePEM: []byte("cert-content"),
+// localSessionDetails is what the local service returns for a freshly started session.
+func localSessionDetails(connectionDetails embeddedconnector.ConnectionDetails, instanceID string) sessiondiscovery.SessionDetails {
+	return sessiondiscovery.SessionDetails{
+		ConnectionDetails: connectionDetails,
+		SessionMetadata: entities.SessionMetadata{
+			Fingerprint: entities.ComputeSessionFingerprint(entities.SessionTypeUnrestricted, connectionDetails.ConnectionType, connectionDetails.Host, connectionDetails.Port, connectionDetails.BasePath, instanceID),
+			InstanceID:  instanceID,
+			SessionType: entities.SessionTypeUnrestricted,
+		},
 	}
-
-	clientInfo := entities.MCPClientInfo{Title: "Claude Code", Name: "claude"}
-
-	expectedGreetingInfo := entities.GreetingInfo{ClientInfo: clientInfo, ShowMATLABDesktop: true}
-
-	originalTitle := "Original Title"
-
-	expectedCtx := t.Context()
-
-	var capturedClient matlabsessionstore.MATLABSessionClientWithCleanup
-
-	mockSessionSelector.EXPECT().
-		SelectSessionToAttachTo(mockLogger.AsMockArg()).
-		Return(expectedConnectionDetails, nil).
-		Once()
-
-	mockClientFactory.EXPECT().
-		New(expectedConnectionDetails).
-		Return(mockSessionClient, nil).
-		Once()
-
-	mockSessionClient.EXPECT().
-		Ping(expectedCtx, mockLogger.AsMockArg()).
-		Return(entities.PingResponse{IsAlive: true}).
-		Once()
-
-	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: "corr-id"}, nil).
-		Once()
-
-	mockSessionStore.EXPECT().
-		Add(mock.AnythingOfType("*matlabmanager.cleanupSessionClient"), mock.AnythingOfType("string")).
-		Run(func(client matlabsessionstore.MATLABSessionClientWithCleanup, _ string) {
-			capturedClient = client
-		}).
-		Return(expectedSessionID).
-		Once()
-
-	mockClientInfoProvider.EXPECT().
-		GetClientInfo().
-		Return(clientInfo).
-		Once()
-
-	mockConnectionIndicator.EXPECT().
-		ApplyConnectedTitle(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
-		Return(originalTitle, nil).
-		Once()
-
-	mockConnectionIndicator.EXPECT().
-		ShowGreeting(mock.MatchedBy(func(ctx context.Context) bool {
-			_, hasDeadline := ctx.Deadline()
-			return hasDeadline
-		}), mockLogger.AsMockArg(), mockSessionClient, expectedGreetingInfo).
-		Return(nil).
-		Once()
-
-	// Detaching an externally managed session restores the title but never evals exit().
-	mockConnectionIndicator.EXPECT().
-		RestoreTitle(mock.Anything, mockLogger.AsMockArg(), mockSessionClient, originalTitle).
-		Return(nil).
-		Once()
-
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
-
-	// Act
-	var stopErr error
-	synctest.Test(t, func(t *testing.T) {
-		_, err := manager.StartMATLABSession(expectedCtx, mockLogger, entities.AttachToExistingSession{})
-		require.NoError(t, err)
-		// Greeting and title run asynchronously; drain both so the captured title is available before teardown.
-		synctest.Wait()
-		stopErr = capturedClient.StopSession(t.Context(), mockLogger)
-	})
-
-	// Assert
-	require.NoError(t, stopErr)
-	_, hasDebugLog := mockLogger.DebugLogs()["Skipping session stop for externally managed MATLAB session"]
-	assert.True(t, hasDebugLog, "should log that session stop was skipped for the externally managed session")
 }

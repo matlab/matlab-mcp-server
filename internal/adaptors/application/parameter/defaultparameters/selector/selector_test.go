@@ -122,7 +122,7 @@ func TestSelector_DefaultParameters_MATLABEnabled(t *testing.T) {
 	parameters := sut.DefaultParameters()
 
 	// Assert
-	assert.Len(t, parameters, 23)
+	assert.Len(t, parameters, 24)
 
 	for _, p := range parameters {
 		assert.True(t, p.GetActive(), "parameter %s should be active", p.GetID())
@@ -157,6 +157,7 @@ func TestSelector_DefaultParameters_MATLABDisabled(t *testing.T) {
 		"MATLABDisplayMode":                  false,
 		"MATLABSessionMode":                  false,
 		"MATLABSessionConnectionDetails":     false,
+		"MATLABSandboxSessionDirectory":      false,
 		"MATLABSessionConnectionTimeout":     false,
 		"MATLABSessionDiscoveryTimeout":      false,
 		"EmbeddedConnectorDetailsTimeout":    false,
@@ -178,7 +179,7 @@ func TestSelector_DefaultParameters_MATLABDisabled(t *testing.T) {
 	parameters := sut.DefaultParameters()
 
 	// Assert
-	assert.Len(t, parameters, 23)
+	assert.Len(t, parameters, 24)
 
 	for _, p := range parameters {
 		expectedState, exists := expectedActiveStateByParameterID[p.GetID()]

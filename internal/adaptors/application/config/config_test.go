@@ -38,6 +38,7 @@ func defaultParameters() []entities.Parameter {
 		defaultparameters.MATLABDisplayMode(),
 		defaultparameters.MATLABSessionMode(),
 		defaultparameters.MATLABSessionConnectionDetails(),
+		defaultparameters.MATLABSandboxSessionDirectory(),
 		defaultparameters.MATLABSessionConnectionTimeout(),
 		defaultparameters.MATLABSessionDiscoveryTimeout(),
 		defaultparameters.EmbeddedConnectorDetailsTimeout(),
@@ -150,6 +151,7 @@ func TestNewConfig_MissingParameter(t *testing.T) {
 		defaultparameters.MATLABDisplayMode(),
 		defaultparameters.MATLABSessionMode(),
 		defaultparameters.MATLABSessionConnectionDetails(),
+		defaultparameters.MATLABSandboxSessionDirectory(),
 		defaultparameters.MATLABSessionConnectionTimeout(),
 		defaultparameters.MATLABSessionDiscoveryTimeout(),
 		defaultparameters.EmbeddedConnectorDetailsTimeout(),
@@ -1496,6 +1498,7 @@ func TestConfig_AsPIISafeJSONString_HappyPath(t *testing.T) {
 		defaultparameters.BaseDir(),
 		defaultparameters.ServerInstanceID(),
 		defaultparameters.MATLABSessionConnectionDetails(),
+		defaultparameters.MATLABSandboxSessionDirectory(),
 		defaultparameters.TelemetryCollectorEndpoint(),
 	}
 	for _, param := range redactedParams {

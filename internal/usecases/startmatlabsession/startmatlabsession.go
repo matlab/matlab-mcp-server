@@ -26,7 +26,7 @@ func New(
 	}
 }
 
-func (u *Usecase) Execute(ctx context.Context, sessionLogger entities.Logger, request entities.SessionDetails) (ReturnArgs, error) {
+func (u *Usecase) Execute(ctx context.Context, sessionLogger entities.Logger, request entities.SessionStartRequest) (ReturnArgs, error) {
 	sessionLogger.Debug("Entering StartMATLABSession Usecase")
 	defer sessionLogger.Debug("Exiting StartMATLABSession Usecase")
 

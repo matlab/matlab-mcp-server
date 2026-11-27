@@ -17,7 +17,9 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/application/parameter/defaultparameters/selector"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/application/parameter/parser"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/buildinfo"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/filepermissions"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/filesystem/files"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/filewatcher"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/globalmatlab"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/globalmatlab/sessionmanager"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/globalmatlab/sessionmanager/matlabstartingdirselector"
@@ -135,8 +137,10 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 	matlabServices := matlabservices.New(matlabLocator, starter)
 	store := matlabsessionstore.New(loggerFactory, lifecycleSignaler)
 	matlabsessionclientFactory := matlabsessionclient.NewFactory(clientFactory)
-	appdatadirGetter := appdatadir.New(osFacade)
-	sessionDiscoverer := sessiondiscovery.New(appdatadirGetter, osFacade)
+	appdatadirGetter := appdatadir.New(osFacade, factory)
+	pollingWatcherFactory := filewatcher.New(osFacade, lifecycleSignaler, loggerFactory)
+	checker := filepermissions.New(osFacade)
+	sessionDiscoverer := sessiondiscovery.New(appdatadirGetter, appdatadirGetter, osFacade, fileFacade, pollingWatcherFactory, checker)
 	sessionSelector := sessionselector.New(factory, sessionDiscoverer)
 	clientInfoStore := clientinfostore.New()
 	connectionIndicator := connectionindicator.New(messageCatalog)
@@ -198,6 +202,7 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 		HTTPServerFactory:         serverFactory,
 		LoggerFactory:             loggerFactory,
 		LocalMATLABSessionStarter: starter,
+		PermissionsChecker:        checker,
 	}
 	return application
 }
@@ -213,6 +218,7 @@ type Application struct {
 	LoggerFactory       *logger.Factory
 	// Exposed for integration testing
 	LocalMATLABSessionStarter *localmatlabsession.Starter
+	PermissionsChecker        *filepermissions.Checker
 }
 
 type ApplicationDefinition interface {

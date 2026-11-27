@@ -1,4 +1,4 @@
-// Copyright 2025 The MathWorks, Inc.
+// Copyright 2026 The MathWorks, Inc.
 
 package filefacade
 
@@ -11,7 +11,10 @@ func New() *FileFacade {
 	return &FileFacade{}
 }
 
-// EvalSymlinks wraps the filepath.EvalSymlinks function to resolve any symbolic links in the given path.
 func (ff *FileFacade) EvalSymlinks(path string) (string, error) {
 	return filepath.EvalSymlinks(path)
+}
+
+func (ff *FileFacade) Glob(pattern string) ([]string, error) {
+	return filepath.Glob(pattern)
 }

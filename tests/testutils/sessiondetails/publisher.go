@@ -9,14 +9,18 @@ import (
 )
 
 func Publish(homeDir string, detailsJSON string) (string, error) {
-	appDataDir := ResolveAppDataDir(homeDir)
+	return PublishTo(ResolveSessionDir(homeDir), filepath.Base(ResolveSessionDetailsPath(homeDir)), detailsJSON)
+}
 
-	sessionDir := filepath.Join(appDataDir, "v1")
+func PublishTo(sessionDir, fileName, detailsJSON string) (string, error) {
 	if err := os.MkdirAll(sessionDir, 0o700); err != nil {
 		return "", fmt.Errorf("failed to create session dir: %w", err)
 	}
+	if err := ensureFolderSecure(sessionDir); err != nil {
+		return "", fmt.Errorf("failed to secure session dir: %w", err)
+	}
 
-	sessionFilePath := ResolveSessionDetailsPath(homeDir)
+	sessionFilePath := filepath.Join(sessionDir, fileName)
 	tmp, err := os.CreateTemp(sessionDir, "sessionDetails-*.tmp")
 	if err != nil {
 		return "", fmt.Errorf("failed to create temp session details file: %w", err)
@@ -51,7 +55,7 @@ func Publish(homeDir string, detailsJSON string) (string, error) {
 	}
 	cleanupTmp = false
 
-	return appDataDir, nil
+	return sessionFilePath, nil
 }
 
 func Remove(homeDir string) error {

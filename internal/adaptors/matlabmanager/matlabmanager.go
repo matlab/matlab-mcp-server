@@ -10,6 +10,7 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/datatypes"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionstore"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 	"github.com/matlab/matlab-mcp-server/internal/messages"
 )
@@ -20,14 +21,16 @@ type ConfigFactory interface {
 
 type MATLABServices interface {
 	ListDiscoveredMatlabInfo(logger entities.Logger) datatypes.ListMatlabInfo
-	StartLocalMATLABSession(ctx context.Context, logger entities.Logger, request datatypes.LocalSessionDetails) (embeddedconnector.ConnectionDetails, func() error, error)
+	StartLocalMATLABSession(ctx context.Context, logger entities.Logger, request datatypes.LocalSessionDetails) (sessiondiscovery.SessionDetails, func() error, error)
 }
 
 type MATLABSessionStore interface {
-	Add(client matlabsessionstore.MATLABSessionClientWithCleanup, correlationID string) entities.SessionID
-	Get(sessionID entities.SessionID) (matlabsessionstore.MATLABSessionClientWithCleanup, error)
+	Add(session matlabsessionstore.ActiveSession, correlationID string) (entities.SessionID, bool, error)
+	Get(sessionID entities.SessionID) (matlabsessionstore.ActiveSession, error)
+	Update(fingerprint entities.SessionFingerprint, metadata entities.SessionMetadata)
 	CorrelationID(sessionID entities.SessionID) string
-	Remove(sessionID entities.SessionID)
+	SessionIDByFingerprint(fingerprint entities.SessionFingerprint) (entities.SessionID, bool)
+	Remove(sessionID entities.SessionID) (matlabsessionstore.ActiveSession, bool)
 }
 
 type MATLABSessionClientFactory interface {
@@ -35,7 +38,8 @@ type MATLABSessionClientFactory interface {
 }
 
 type SessionSelector interface {
-	SelectSessionToAttachTo(logger entities.Logger) (embeddedconnector.ConnectionDetails, error)
+	SelectSessionToAttachTo(logger entities.Logger) (sessiondiscovery.DiscoveredSession, error)
+	MarkSessionAsInactive(details sessiondiscovery.SessionDetails)
 }
 
 type MCPClientInfoProvider interface {

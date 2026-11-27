@@ -13,6 +13,10 @@ func ensureFileSecure(path string) error {
 	return os.Chmod(path, 0o600)
 }
 
+func ensureFolderSecure(path string) error {
+	return os.Chmod(path, 0o700) //nolint:gosec // A session or certificate folder requires user-only mode 0700.
+}
+
 func AssertFileSecure(path string) error {
 	fileInfo, err := os.Stat(path)
 	if err != nil {
@@ -24,4 +28,8 @@ func AssertFileSecure(path string) error {
 	}
 
 	return nil
+}
+
+func ExposeToOtherUsers(path string) error {
+	return os.Chmod(path, 0o644) //nolint:gosec // Tests need a session file that other users can read.
 }

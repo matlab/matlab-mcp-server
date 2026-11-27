@@ -18,7 +18,7 @@ type ConfigFactory interface {
 }
 
 type Usecase interface {
-	Execute(ctx context.Context, sessionLogger entities.Logger, request entities.SessionDetails) (startmatlabsession.ReturnArgs, error)
+	Execute(ctx context.Context, sessionLogger entities.Logger, request entities.SessionStartRequest) (startmatlabsession.ReturnArgs, error)
 }
 
 type Tool struct {

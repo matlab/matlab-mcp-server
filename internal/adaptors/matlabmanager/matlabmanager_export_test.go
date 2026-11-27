@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/asyncrunner"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 )
 
@@ -20,10 +21,10 @@ func (m *MATLABManager) SetMATLABSessionConnectionRetryInterval(matlabSessionCon
 	m.matlabSessionConnectionRetryInterval = matlabSessionConnectionRetryInterval
 }
 
-func NewGreetingSessionClient(client entities.MATLABSessionClient, greetingTask *asyncrunner.Task) *greetingSessionClient {
-	return newGreetingSessionClient(client, greetingTask)
+func NewMATLABSession(matlabSessionClient entities.MATLABSessionClient, details sessiondiscovery.SessionDetails) *matlabSessionClient {
+	return newMATLABSession(matlabSessionClient, details)
 }
 
-func NewCleanupSessionClient(client entities.MATLABSessionClient, stop func(ctx context.Context, sessionLogger entities.Logger) error) *cleanupSessionClient {
-	return newCleanupSessionClient(client, stop)
+func NewGreetingSessionClient(client entities.MATLABSessionClient, greetingTask *asyncrunner.Task) *greetingSessionClient {
+	return newGreetingSessionClient(client, greetingTask)
 }

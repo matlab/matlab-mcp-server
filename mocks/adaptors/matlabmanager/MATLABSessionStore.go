@@ -38,20 +38,35 @@ func (_m *MockMATLABSessionStore) EXPECT() *MockMATLABSessionStore_Expecter {
 }
 
 // Add provides a mock function for the type MockMATLABSessionStore
-func (_mock *MockMATLABSessionStore) Add(client matlabsessionstore.MATLABSessionClientWithCleanup, correlationID string) entities.SessionID {
-	ret := _mock.Called(client, correlationID)
+func (_mock *MockMATLABSessionStore) Add(session matlabsessionstore.ActiveSession, correlationID string) (entities.SessionID, bool, error) {
+	ret := _mock.Called(session, correlationID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Add")
 	}
 
 	var r0 entities.SessionID
-	if returnFunc, ok := ret.Get(0).(func(matlabsessionstore.MATLABSessionClientWithCleanup, string) entities.SessionID); ok {
-		r0 = returnFunc(client, correlationID)
+	var r1 bool
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(matlabsessionstore.ActiveSession, string) (entities.SessionID, bool, error)); ok {
+		return returnFunc(session, correlationID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(matlabsessionstore.ActiveSession, string) entities.SessionID); ok {
+		r0 = returnFunc(session, correlationID)
 	} else {
 		r0 = ret.Get(0).(entities.SessionID)
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func(matlabsessionstore.ActiveSession, string) bool); ok {
+		r1 = returnFunc(session, correlationID)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	if returnFunc, ok := ret.Get(2).(func(matlabsessionstore.ActiveSession, string) error); ok {
+		r2 = returnFunc(session, correlationID)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
 }
 
 // MockMATLABSessionStore_Add_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Add'
@@ -60,17 +75,17 @@ type MockMATLABSessionStore_Add_Call struct {
 }
 
 // Add is a helper method to define mock.On call
-//   - client matlabsessionstore.MATLABSessionClientWithCleanup
+//   - session matlabsessionstore.ActiveSession
 //   - correlationID string
-func (_e *MockMATLABSessionStore_Expecter) Add(client interface{}, correlationID interface{}) *MockMATLABSessionStore_Add_Call {
-	return &MockMATLABSessionStore_Add_Call{Call: _e.mock.On("Add", client, correlationID)}
+func (_e *MockMATLABSessionStore_Expecter) Add(session interface{}, correlationID interface{}) *MockMATLABSessionStore_Add_Call {
+	return &MockMATLABSessionStore_Add_Call{Call: _e.mock.On("Add", session, correlationID)}
 }
 
-func (_c *MockMATLABSessionStore_Add_Call) Run(run func(client matlabsessionstore.MATLABSessionClientWithCleanup, correlationID string)) *MockMATLABSessionStore_Add_Call {
+func (_c *MockMATLABSessionStore_Add_Call) Run(run func(session matlabsessionstore.ActiveSession, correlationID string)) *MockMATLABSessionStore_Add_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 matlabsessionstore.MATLABSessionClientWithCleanup
+		var arg0 matlabsessionstore.ActiveSession
 		if args[0] != nil {
-			arg0 = args[0].(matlabsessionstore.MATLABSessionClientWithCleanup)
+			arg0 = args[0].(matlabsessionstore.ActiveSession)
 		}
 		var arg1 string
 		if args[1] != nil {
@@ -84,12 +99,12 @@ func (_c *MockMATLABSessionStore_Add_Call) Run(run func(client matlabsessionstor
 	return _c
 }
 
-func (_c *MockMATLABSessionStore_Add_Call) Return(sessionID entities.SessionID) *MockMATLABSessionStore_Add_Call {
-	_c.Call.Return(sessionID)
+func (_c *MockMATLABSessionStore_Add_Call) Return(sessionID entities.SessionID, b bool, err error) *MockMATLABSessionStore_Add_Call {
+	_c.Call.Return(sessionID, b, err)
 	return _c
 }
 
-func (_c *MockMATLABSessionStore_Add_Call) RunAndReturn(run func(client matlabsessionstore.MATLABSessionClientWithCleanup, correlationID string) entities.SessionID) *MockMATLABSessionStore_Add_Call {
+func (_c *MockMATLABSessionStore_Add_Call) RunAndReturn(run func(session matlabsessionstore.ActiveSession, correlationID string) (entities.SessionID, bool, error)) *MockMATLABSessionStore_Add_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -146,23 +161,23 @@ func (_c *MockMATLABSessionStore_CorrelationID_Call) RunAndReturn(run func(sessi
 }
 
 // Get provides a mock function for the type MockMATLABSessionStore
-func (_mock *MockMATLABSessionStore) Get(sessionID entities.SessionID) (matlabsessionstore.MATLABSessionClientWithCleanup, error) {
+func (_mock *MockMATLABSessionStore) Get(sessionID entities.SessionID) (matlabsessionstore.ActiveSession, error) {
 	ret := _mock.Called(sessionID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Get")
 	}
 
-	var r0 matlabsessionstore.MATLABSessionClientWithCleanup
+	var r0 matlabsessionstore.ActiveSession
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(entities.SessionID) (matlabsessionstore.MATLABSessionClientWithCleanup, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(entities.SessionID) (matlabsessionstore.ActiveSession, error)); ok {
 		return returnFunc(sessionID)
 	}
-	if returnFunc, ok := ret.Get(0).(func(entities.SessionID) matlabsessionstore.MATLABSessionClientWithCleanup); ok {
+	if returnFunc, ok := ret.Get(0).(func(entities.SessionID) matlabsessionstore.ActiveSession); ok {
 		r0 = returnFunc(sessionID)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(matlabsessionstore.MATLABSessionClientWithCleanup)
+			r0 = ret.Get(0).(matlabsessionstore.ActiveSession)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(entities.SessionID) error); ok {
@@ -197,20 +212,42 @@ func (_c *MockMATLABSessionStore_Get_Call) Run(run func(sessionID entities.Sessi
 	return _c
 }
 
-func (_c *MockMATLABSessionStore_Get_Call) Return(mATLABSessionClientWithCleanup matlabsessionstore.MATLABSessionClientWithCleanup, err error) *MockMATLABSessionStore_Get_Call {
-	_c.Call.Return(mATLABSessionClientWithCleanup, err)
+func (_c *MockMATLABSessionStore_Get_Call) Return(activeSession matlabsessionstore.ActiveSession, err error) *MockMATLABSessionStore_Get_Call {
+	_c.Call.Return(activeSession, err)
 	return _c
 }
 
-func (_c *MockMATLABSessionStore_Get_Call) RunAndReturn(run func(sessionID entities.SessionID) (matlabsessionstore.MATLABSessionClientWithCleanup, error)) *MockMATLABSessionStore_Get_Call {
+func (_c *MockMATLABSessionStore_Get_Call) RunAndReturn(run func(sessionID entities.SessionID) (matlabsessionstore.ActiveSession, error)) *MockMATLABSessionStore_Get_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Remove provides a mock function for the type MockMATLABSessionStore
-func (_mock *MockMATLABSessionStore) Remove(sessionID entities.SessionID) {
-	_mock.Called(sessionID)
-	return
+func (_mock *MockMATLABSessionStore) Remove(sessionID entities.SessionID) (matlabsessionstore.ActiveSession, bool) {
+	ret := _mock.Called(sessionID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Remove")
+	}
+
+	var r0 matlabsessionstore.ActiveSession
+	var r1 bool
+	if returnFunc, ok := ret.Get(0).(func(entities.SessionID) (matlabsessionstore.ActiveSession, bool)); ok {
+		return returnFunc(sessionID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(entities.SessionID) matlabsessionstore.ActiveSession); ok {
+		r0 = returnFunc(sessionID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(matlabsessionstore.ActiveSession)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(entities.SessionID) bool); ok {
+		r1 = returnFunc(sessionID)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	return r0, r1
 }
 
 // MockMATLABSessionStore_Remove_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Remove'
@@ -237,12 +274,118 @@ func (_c *MockMATLABSessionStore_Remove_Call) Run(run func(sessionID entities.Se
 	return _c
 }
 
-func (_c *MockMATLABSessionStore_Remove_Call) Return() *MockMATLABSessionStore_Remove_Call {
+func (_c *MockMATLABSessionStore_Remove_Call) Return(activeSession matlabsessionstore.ActiveSession, b bool) *MockMATLABSessionStore_Remove_Call {
+	_c.Call.Return(activeSession, b)
+	return _c
+}
+
+func (_c *MockMATLABSessionStore_Remove_Call) RunAndReturn(run func(sessionID entities.SessionID) (matlabsessionstore.ActiveSession, bool)) *MockMATLABSessionStore_Remove_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SessionIDByFingerprint provides a mock function for the type MockMATLABSessionStore
+func (_mock *MockMATLABSessionStore) SessionIDByFingerprint(fingerprint entities.SessionFingerprint) (entities.SessionID, bool) {
+	ret := _mock.Called(fingerprint)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SessionIDByFingerprint")
+	}
+
+	var r0 entities.SessionID
+	var r1 bool
+	if returnFunc, ok := ret.Get(0).(func(entities.SessionFingerprint) (entities.SessionID, bool)); ok {
+		return returnFunc(fingerprint)
+	}
+	if returnFunc, ok := ret.Get(0).(func(entities.SessionFingerprint) entities.SessionID); ok {
+		r0 = returnFunc(fingerprint)
+	} else {
+		r0 = ret.Get(0).(entities.SessionID)
+	}
+	if returnFunc, ok := ret.Get(1).(func(entities.SessionFingerprint) bool); ok {
+		r1 = returnFunc(fingerprint)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+	return r0, r1
+}
+
+// MockMATLABSessionStore_SessionIDByFingerprint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SessionIDByFingerprint'
+type MockMATLABSessionStore_SessionIDByFingerprint_Call struct {
+	*mock.Call
+}
+
+// SessionIDByFingerprint is a helper method to define mock.On call
+//   - fingerprint entities.SessionFingerprint
+func (_e *MockMATLABSessionStore_Expecter) SessionIDByFingerprint(fingerprint interface{}) *MockMATLABSessionStore_SessionIDByFingerprint_Call {
+	return &MockMATLABSessionStore_SessionIDByFingerprint_Call{Call: _e.mock.On("SessionIDByFingerprint", fingerprint)}
+}
+
+func (_c *MockMATLABSessionStore_SessionIDByFingerprint_Call) Run(run func(fingerprint entities.SessionFingerprint)) *MockMATLABSessionStore_SessionIDByFingerprint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 entities.SessionFingerprint
+		if args[0] != nil {
+			arg0 = args[0].(entities.SessionFingerprint)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockMATLABSessionStore_SessionIDByFingerprint_Call) Return(sessionID entities.SessionID, b bool) *MockMATLABSessionStore_SessionIDByFingerprint_Call {
+	_c.Call.Return(sessionID, b)
+	return _c
+}
+
+func (_c *MockMATLABSessionStore_SessionIDByFingerprint_Call) RunAndReturn(run func(fingerprint entities.SessionFingerprint) (entities.SessionID, bool)) *MockMATLABSessionStore_SessionIDByFingerprint_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Update provides a mock function for the type MockMATLABSessionStore
+func (_mock *MockMATLABSessionStore) Update(fingerprint entities.SessionFingerprint, metadata entities.SessionMetadata) {
+	_mock.Called(fingerprint, metadata)
+	return
+}
+
+// MockMATLABSessionStore_Update_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Update'
+type MockMATLABSessionStore_Update_Call struct {
+	*mock.Call
+}
+
+// Update is a helper method to define mock.On call
+//   - fingerprint entities.SessionFingerprint
+//   - metadata entities.SessionMetadata
+func (_e *MockMATLABSessionStore_Expecter) Update(fingerprint interface{}, metadata interface{}) *MockMATLABSessionStore_Update_Call {
+	return &MockMATLABSessionStore_Update_Call{Call: _e.mock.On("Update", fingerprint, metadata)}
+}
+
+func (_c *MockMATLABSessionStore_Update_Call) Run(run func(fingerprint entities.SessionFingerprint, metadata entities.SessionMetadata)) *MockMATLABSessionStore_Update_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 entities.SessionFingerprint
+		if args[0] != nil {
+			arg0 = args[0].(entities.SessionFingerprint)
+		}
+		var arg1 entities.SessionMetadata
+		if args[1] != nil {
+			arg1 = args[1].(entities.SessionMetadata)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockMATLABSessionStore_Update_Call) Return() *MockMATLABSessionStore_Update_Call {
 	_c.Call.Return()
 	return _c
 }
 
-func (_c *MockMATLABSessionStore_Remove_Call) RunAndReturn(run func(sessionID entities.SessionID)) *MockMATLABSessionStore_Remove_Call {
+func (_c *MockMATLABSessionStore_Update_Call) RunAndReturn(run func(fingerprint entities.SessionFingerprint, metadata entities.SessionMetadata)) *MockMATLABSessionStore_Update_Call {
 	_c.Run(run)
 	return _c
 }

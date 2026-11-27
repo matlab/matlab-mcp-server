@@ -207,6 +207,19 @@ func MATLABSessionConnectionDetails() *parameter.Parameter[string] {
 	)
 }
 
+func MATLABSandboxSessionDirectory() *parameter.Parameter[string] {
+	return parameter.NewParameter(
+		/* id */ "MATLABSandboxSessionDirectory",
+		/* flagName */ "matlab-sandbox-session-directory",
+		/* hiddenFlag */ true,
+		/* envVarName */ envVarNamePrefix+"MATLAB_SANDBOX_SESSION_DIRECTORY",
+		/* descriptionKey */ messages.CLIMessages_InternalUseDescription,
+		/* defaultValue */ "",
+		/* recordToLog */ false,
+		/* piiSafe */ false,
+	)
+}
+
 func MATLABSessionConnectionTimeout() *parameter.Parameter[time.Duration] {
 	return parameter.NewParameter(
 		/* id */ "MATLABSessionConnectionTimeout",

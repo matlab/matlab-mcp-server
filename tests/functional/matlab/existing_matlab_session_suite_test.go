@@ -33,6 +33,7 @@ func (s *ExistingMATLABSessionTestSuite) SetupTest() {
 	env = pathcontrol.UpdateEnvEntry(env, "APPDATA", filepath.Join(fakeHome, "AppData", "Roaming"))
 	env = pathcontrol.UpdateEnvEntry(env, "MW_MCP_SERVER_MATLAB_SESSION_CONNECTION_TIMEOUT", "2s")
 	env = pathcontrol.UpdateEnvEntry(env, "MW_MCP_SERVER_MATLAB_SESSION_DISCOVERY_TIMEOUT", "3s")
+	env = pathcontrol.UpdateEnvEntry(env, "MW_MCP_SERVER_MATLAB_SANDBOX_SESSION_DIRECTORY", "")
 	s.defaultEnv = env
 }
 

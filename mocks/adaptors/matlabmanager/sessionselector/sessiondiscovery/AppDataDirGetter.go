@@ -35,55 +35,62 @@ func (_m *MockAppDataDirGetter) EXPECT() *MockAppDataDirGetter_Expecter {
 	return &MockAppDataDirGetter_Expecter{mock: &_m.Mock}
 }
 
-// AppDataDir provides a mock function for the type MockAppDataDirGetter
-func (_mock *MockAppDataDirGetter) AppDataDir() (string, error) {
-	ret := _mock.Called()
+// SessionDataDir provides a mock function for the type MockAppDataDirGetter
+func (_mock *MockAppDataDirGetter) SessionDataDir(version int) (string, error) {
+	ret := _mock.Called(version)
 
 	if len(ret) == 0 {
-		panic("no return value specified for AppDataDir")
+		panic("no return value specified for SessionDataDir")
 	}
 
 	var r0 string
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func() (string, error)); ok {
-		return returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(int) (string, error)); ok {
+		return returnFunc(version)
 	}
-	if returnFunc, ok := ret.Get(0).(func() string); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(int) string); ok {
+		r0 = returnFunc(version)
 	} else {
 		r0 = ret.Get(0).(string)
 	}
-	if returnFunc, ok := ret.Get(1).(func() error); ok {
-		r1 = returnFunc()
+	if returnFunc, ok := ret.Get(1).(func(int) error); ok {
+		r1 = returnFunc(version)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockAppDataDirGetter_AppDataDir_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AppDataDir'
-type MockAppDataDirGetter_AppDataDir_Call struct {
+// MockAppDataDirGetter_SessionDataDir_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SessionDataDir'
+type MockAppDataDirGetter_SessionDataDir_Call struct {
 	*mock.Call
 }
 
-// AppDataDir is a helper method to define mock.On call
-func (_e *MockAppDataDirGetter_Expecter) AppDataDir() *MockAppDataDirGetter_AppDataDir_Call {
-	return &MockAppDataDirGetter_AppDataDir_Call{Call: _e.mock.On("AppDataDir")}
+// SessionDataDir is a helper method to define mock.On call
+//   - version int
+func (_e *MockAppDataDirGetter_Expecter) SessionDataDir(version interface{}) *MockAppDataDirGetter_SessionDataDir_Call {
+	return &MockAppDataDirGetter_SessionDataDir_Call{Call: _e.mock.On("SessionDataDir", version)}
 }
 
-func (_c *MockAppDataDirGetter_AppDataDir_Call) Run(run func()) *MockAppDataDirGetter_AppDataDir_Call {
+func (_c *MockAppDataDirGetter_SessionDataDir_Call) Run(run func(version int)) *MockAppDataDirGetter_SessionDataDir_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 int
+		if args[0] != nil {
+			arg0 = args[0].(int)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
 
-func (_c *MockAppDataDirGetter_AppDataDir_Call) Return(s string, err error) *MockAppDataDirGetter_AppDataDir_Call {
+func (_c *MockAppDataDirGetter_SessionDataDir_Call) Return(s string, err error) *MockAppDataDirGetter_SessionDataDir_Call {
 	_c.Call.Return(s, err)
 	return _c
 }
 
-func (_c *MockAppDataDirGetter_AppDataDir_Call) RunAndReturn(run func() (string, error)) *MockAppDataDirGetter_AppDataDir_Call {
+func (_c *MockAppDataDirGetter_SessionDataDir_Call) RunAndReturn(run func(version int) (string, error)) *MockAppDataDirGetter_SessionDataDir_Call {
 	_c.Call.Return(run)
 	return _c
 }

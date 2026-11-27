@@ -36,6 +36,7 @@ type validatedArguments struct {
 	displayMode                      entities.DisplayMode
 	matlabSessionMode                entities.MATLABSessionMode
 	matlabSessionConnectionDetails   string
+	matlabSandboxSessionDirectory    string
 	matlabSessionConnectionTimeout   time.Duration
 	matlabSessionDiscoveryTimeout    time.Duration
 	embeddedConnectorDetailsTimeout  time.Duration
@@ -154,6 +155,12 @@ func (c *config) MATLABSessionMode() entities.MATLABSessionMode {
 
 func (c *config) MATLABSessionConnectionDetails() string {
 	return c.matlabSessionConnectionDetails
+}
+
+// MATLABSandboxSessionDirectory returns the override for the sandbox orchestrator directory,
+// or the empty string when the default location is used.
+func (c *config) MATLABSandboxSessionDirectory() string {
+	return c.matlabSandboxSessionDirectory
 }
 
 func (c *config) MATLABSessionConnectionTimeout() time.Duration {
@@ -341,6 +348,11 @@ func validateArguments(rawCfg *rawConfig) (validatedArguments, messages.Error) {
 		return validatedArguments{}, err
 	}
 
+	matlabSandboxSessionDirectory, err := get(rawCfg, defaultparameters.MATLABSandboxSessionDirectory())
+	if err != nil {
+		return validatedArguments{}, err
+	}
+
 	matlabSessionConnectionTimeout, err := get(rawCfg, defaultparameters.MATLABSessionConnectionTimeout())
 	if err != nil {
 		return validatedArguments{}, err
@@ -413,6 +425,7 @@ func validateArguments(rawCfg *rawConfig) (validatedArguments, messages.Error) {
 		displayMode:                      entities.DisplayMode(displayMode),
 		matlabSessionMode:                entities.MATLABSessionMode(matlabSessionMode),
 		matlabSessionConnectionDetails:   matlabSessionConnectionDetails,
+		matlabSandboxSessionDirectory:    matlabSandboxSessionDirectory,
 		matlabSessionConnectionTimeout:   matlabSessionConnectionTimeout,
 		matlabSessionDiscoveryTimeout:    matlabSessionDiscoveryTimeout,
 		embeddedConnectorDetailsTimeout:  embeddedConnectorDetailsTimeout,

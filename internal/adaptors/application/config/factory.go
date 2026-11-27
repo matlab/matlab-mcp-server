@@ -51,6 +51,7 @@ type Config interface {
 	ShouldShowMATLABDesktop() bool
 	MATLABSessionMode() entities.MATLABSessionMode
 	MATLABSessionConnectionDetails() string
+	MATLABSandboxSessionDirectory() string
 	MATLABSessionConnectionTimeout() time.Duration
 	MATLABSessionDiscoveryTimeout() time.Duration
 	EmbeddedConnectorDetailsTimeout() time.Duration

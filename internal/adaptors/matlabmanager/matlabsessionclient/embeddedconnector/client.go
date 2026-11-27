@@ -28,9 +28,13 @@ type HttpClientFactory interface {
 type ConnectionDetails struct {
 	Host           string
 	Port           string
+	BasePath       string // URL path prefix (e.g., "/matlab"); empty means no prefix
 	APIKey         string
 	CertificatePEM []byte
-	BasePath       string
+
+	// ConnectionType is part of the session fingerprint. The client always connects to the
+	// embedded connector over HTTPS, whatever its value.
+	ConnectionType entities.ConnectionType
 }
 
 type Client struct {

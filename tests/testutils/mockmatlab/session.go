@@ -127,6 +127,9 @@ func (s *Session) WaitForReady(ctx context.Context) (embeddedconnector.Connectio
 	if err != nil {
 		return embeddedconnector.ConnectionDetails{}, fmt.Errorf("timeout waiting for mock MATLAB to become ready")
 	}
+	if err := sessiondetails.EnsureCertificateSecure(certPath); err != nil {
+		return embeddedconnector.ConnectionDetails{}, fmt.Errorf("failed to secure mock MATLAB certificate: %w", err)
+	}
 
 	s.connectionDetails = details
 	return details, nil
@@ -157,6 +160,20 @@ func (s *Session) ShareMATLABSession(homeDir string) (string, error) {
 		return "", err
 	}
 	return sessiondetails.Publish(homeDir, detailsJSON)
+}
+
+func (s *Session) ShareMATLABSessionIn(sessionDir, fileName string, fields map[string]any) (string, error) {
+	detailsJSON, err := sessiondetails.MarshalJSONWithFields(
+		s.connectionDetails.Port,
+		s.CertificatePath(),
+		s.APIKey,
+		s.cmd.Process.Pid,
+		fields,
+	)
+	if err != nil {
+		return "", err
+	}
+	return sessiondetails.PublishTo(sessionDir, fileName, detailsJSON)
 }
 
 // ReceivedEvents reads all events recorded by this mock MATLAB session.

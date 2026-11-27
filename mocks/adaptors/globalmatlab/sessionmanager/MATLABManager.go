@@ -164,7 +164,7 @@ func (_c *MockMATLABManager_GetSessionCorrelationID_Call) RunAndReturn(run func(
 }
 
 // StartMATLABSession provides a mock function for the type MockMATLABManager
-func (_mock *MockMATLABManager) StartMATLABSession(ctx context.Context, sessionLogger entities.Logger, startRequest entities.SessionDetails) (entities.SessionID, error) {
+func (_mock *MockMATLABManager) StartMATLABSession(ctx context.Context, sessionLogger entities.Logger, startRequest entities.SessionStartRequest) (entities.SessionID, error) {
 	ret := _mock.Called(ctx, sessionLogger, startRequest)
 
 	if len(ret) == 0 {
@@ -173,15 +173,15 @@ func (_mock *MockMATLABManager) StartMATLABSession(ctx context.Context, sessionL
 
 	var r0 entities.SessionID
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, entities.SessionDetails) (entities.SessionID, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, entities.SessionStartRequest) (entities.SessionID, error)); ok {
 		return returnFunc(ctx, sessionLogger, startRequest)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, entities.SessionDetails) entities.SessionID); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, entities.SessionStartRequest) entities.SessionID); ok {
 		r0 = returnFunc(ctx, sessionLogger, startRequest)
 	} else {
 		r0 = ret.Get(0).(entities.SessionID)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, entities.Logger, entities.SessionDetails) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, entities.Logger, entities.SessionStartRequest) error); ok {
 		r1 = returnFunc(ctx, sessionLogger, startRequest)
 	} else {
 		r1 = ret.Error(1)
@@ -197,12 +197,12 @@ type MockMATLABManager_StartMATLABSession_Call struct {
 // StartMATLABSession is a helper method to define mock.On call
 //   - ctx context.Context
 //   - sessionLogger entities.Logger
-//   - startRequest entities.SessionDetails
+//   - startRequest entities.SessionStartRequest
 func (_e *MockMATLABManager_Expecter) StartMATLABSession(ctx interface{}, sessionLogger interface{}, startRequest interface{}) *MockMATLABManager_StartMATLABSession_Call {
 	return &MockMATLABManager_StartMATLABSession_Call{Call: _e.mock.On("StartMATLABSession", ctx, sessionLogger, startRequest)}
 }
 
-func (_c *MockMATLABManager_StartMATLABSession_Call) Run(run func(ctx context.Context, sessionLogger entities.Logger, startRequest entities.SessionDetails)) *MockMATLABManager_StartMATLABSession_Call {
+func (_c *MockMATLABManager_StartMATLABSession_Call) Run(run func(ctx context.Context, sessionLogger entities.Logger, startRequest entities.SessionStartRequest)) *MockMATLABManager_StartMATLABSession_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -212,9 +212,9 @@ func (_c *MockMATLABManager_StartMATLABSession_Call) Run(run func(ctx context.Co
 		if args[1] != nil {
 			arg1 = args[1].(entities.Logger)
 		}
-		var arg2 entities.SessionDetails
+		var arg2 entities.SessionStartRequest
 		if args[2] != nil {
-			arg2 = args[2].(entities.SessionDetails)
+			arg2 = args[2].(entities.SessionStartRequest)
 		}
 		run(
 			arg0,
@@ -230,7 +230,7 @@ func (_c *MockMATLABManager_StartMATLABSession_Call) Return(sessionID entities.S
 	return _c
 }
 
-func (_c *MockMATLABManager_StartMATLABSession_Call) RunAndReturn(run func(ctx context.Context, sessionLogger entities.Logger, startRequest entities.SessionDetails) (entities.SessionID, error)) *MockMATLABManager_StartMATLABSession_Call {
+func (_c *MockMATLABManager_StartMATLABSession_Call) RunAndReturn(run func(ctx context.Context, sessionLogger entities.Logger, startRequest entities.SessionStartRequest) (entities.SessionID, error)) *MockMATLABManager_StartMATLABSession_Call {
 	_c.Call.Return(run)
 	return _c
 }

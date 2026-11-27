@@ -57,6 +57,7 @@ func (s *Selector) DefaultParameters() []entities.Parameter {
 		defaultparameters.MATLABDisplayMode(),
 		defaultparameters.MATLABSessionMode(),
 		defaultparameters.MATLABSessionConnectionDetails(),
+		defaultparameters.MATLABSandboxSessionDirectory(),
 		defaultparameters.MATLABSessionConnectionTimeout(),
 		defaultparameters.MATLABSessionDiscoveryTimeout(),
 		defaultparameters.EmbeddedConnectorDetailsTimeout(),

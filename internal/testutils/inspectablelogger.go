@@ -133,6 +133,16 @@ func (il *InspectableLogger) WithError(err error) entities.Logger {
 	return il.With(key, err)
 }
 
+// String describes the logger's fields. Mock frameworks format arguments with %v, which
+// would otherwise walk the shared log maps while another goroutine is logging into them.
+// Holding the lock here keeps that formatting race-free.
+func (il *InspectableLogger) String() string {
+	il.lock.Lock()
+	defer il.lock.Unlock()
+
+	return fmt.Sprintf("InspectableLogger%v", il.Fields)
+}
+
 func (il *InspectableLogger) AsMockArg() any {
 	return mock.AnythingOfType(fmt.Sprintf("%T", il))
 }

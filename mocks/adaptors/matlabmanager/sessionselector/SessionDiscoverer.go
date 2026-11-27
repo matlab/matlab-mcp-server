@@ -5,7 +5,7 @@
 package mocks
 
 import (
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -38,19 +38,19 @@ func (_m *MockSessionDiscoverer) EXPECT() *MockSessionDiscoverer_Expecter {
 }
 
 // DiscoverSessions provides a mock function for the type MockSessionDiscoverer
-func (_mock *MockSessionDiscoverer) DiscoverSessions(logger entities.Logger) []embeddedconnector.ConnectionDetails {
+func (_mock *MockSessionDiscoverer) DiscoverSessions(logger entities.Logger) []sessiondiscovery.DiscoveredSession {
 	ret := _mock.Called(logger)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DiscoverSessions")
 	}
 
-	var r0 []embeddedconnector.ConnectionDetails
-	if returnFunc, ok := ret.Get(0).(func(entities.Logger) []embeddedconnector.ConnectionDetails); ok {
+	var r0 []sessiondiscovery.DiscoveredSession
+	if returnFunc, ok := ret.Get(0).(func(entities.Logger) []sessiondiscovery.DiscoveredSession); ok {
 		r0 = returnFunc(logger)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]embeddedconnector.ConnectionDetails)
+			r0 = ret.Get(0).([]sessiondiscovery.DiscoveredSession)
 		}
 	}
 	return r0
@@ -80,33 +80,33 @@ func (_c *MockSessionDiscoverer_DiscoverSessions_Call) Run(run func(logger entit
 	return _c
 }
 
-func (_c *MockSessionDiscoverer_DiscoverSessions_Call) Return(connectionDetailss []embeddedconnector.ConnectionDetails) *MockSessionDiscoverer_DiscoverSessions_Call {
-	_c.Call.Return(connectionDetailss)
+func (_c *MockSessionDiscoverer_DiscoverSessions_Call) Return(discoveredSessions []sessiondiscovery.DiscoveredSession) *MockSessionDiscoverer_DiscoverSessions_Call {
+	_c.Call.Return(discoveredSessions)
 	return _c
 }
 
-func (_c *MockSessionDiscoverer_DiscoverSessions_Call) RunAndReturn(run func(logger entities.Logger) []embeddedconnector.ConnectionDetails) *MockSessionDiscoverer_DiscoverSessions_Call {
+func (_c *MockSessionDiscoverer_DiscoverSessions_Call) RunAndReturn(run func(logger entities.Logger) []sessiondiscovery.DiscoveredSession) *MockSessionDiscoverer_DiscoverSessions_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // FromSessionDetails provides a mock function for the type MockSessionDiscoverer
-func (_mock *MockSessionDiscoverer) FromSessionDetails(logger entities.Logger, sessionDetails []byte) (embeddedconnector.ConnectionDetails, error) {
+func (_mock *MockSessionDiscoverer) FromSessionDetails(logger entities.Logger, sessionDetails []byte) (sessiondiscovery.DiscoveredSession, error) {
 	ret := _mock.Called(logger, sessionDetails)
 
 	if len(ret) == 0 {
 		panic("no return value specified for FromSessionDetails")
 	}
 
-	var r0 embeddedconnector.ConnectionDetails
+	var r0 sessiondiscovery.DiscoveredSession
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(entities.Logger, []byte) (embeddedconnector.ConnectionDetails, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(entities.Logger, []byte) (sessiondiscovery.DiscoveredSession, error)); ok {
 		return returnFunc(logger, sessionDetails)
 	}
-	if returnFunc, ok := ret.Get(0).(func(entities.Logger, []byte) embeddedconnector.ConnectionDetails); ok {
+	if returnFunc, ok := ret.Get(0).(func(entities.Logger, []byte) sessiondiscovery.DiscoveredSession); ok {
 		r0 = returnFunc(logger, sessionDetails)
 	} else {
-		r0 = ret.Get(0).(embeddedconnector.ConnectionDetails)
+		r0 = ret.Get(0).(sessiondiscovery.DiscoveredSession)
 	}
 	if returnFunc, ok := ret.Get(1).(func(entities.Logger, []byte) error); ok {
 		r1 = returnFunc(logger, sessionDetails)
@@ -146,12 +146,12 @@ func (_c *MockSessionDiscoverer_FromSessionDetails_Call) Run(run func(logger ent
 	return _c
 }
 
-func (_c *MockSessionDiscoverer_FromSessionDetails_Call) Return(connectionDetails embeddedconnector.ConnectionDetails, err error) *MockSessionDiscoverer_FromSessionDetails_Call {
-	_c.Call.Return(connectionDetails, err)
+func (_c *MockSessionDiscoverer_FromSessionDetails_Call) Return(discoveredSession sessiondiscovery.DiscoveredSession, err error) *MockSessionDiscoverer_FromSessionDetails_Call {
+	_c.Call.Return(discoveredSession, err)
 	return _c
 }
 
-func (_c *MockSessionDiscoverer_FromSessionDetails_Call) RunAndReturn(run func(logger entities.Logger, sessionDetails []byte) (embeddedconnector.ConnectionDetails, error)) *MockSessionDiscoverer_FromSessionDetails_Call {
+func (_c *MockSessionDiscoverer_FromSessionDetails_Call) RunAndReturn(run func(logger entities.Logger, sessionDetails []byte) (sessiondiscovery.DiscoveredSession, error)) *MockSessionDiscoverer_FromSessionDetails_Call {
 	_c.Call.Return(run)
 	return _c
 }

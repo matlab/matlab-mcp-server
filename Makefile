@@ -66,7 +66,7 @@ MATLAB_MCP_SERVER_MLTBX_DIR ?= $(EMBEDDED_MLTBX_DIR)
 
 # --- Go tools ---
 
-GO_TOOL := go tool -modfile=internal/tools/go.mod
+GO_TOOL := go tool "-modfile=internal/tools/go.mod"
 
 # --- Build paths ---
 
