@@ -134,6 +134,18 @@ codex mcp add matlab -- /fullpath/to/matlab-mcp-server-binary --initial-working-
 > env_vars = ["WINDIR"]
 > ```
 
+> [!NOTE]
+> **Linux users:** Codex does not forward the `DISPLAY` environment variable, which you need to show the MATLAB desktop and figure windows when the MCP server starts MATLAB. Without it, no MATLAB windows appear, even though your code runs.
+>
+> To add the variable, open your Codex config file at `~/.codex/config.toml`, and add `env_vars = ["DISPLAY"]` to the `[mcp_servers.matlab]` section:
+>
+> ```toml
+> [mcp_servers.matlab]
+> command = "/fullpath/to/matlab-mcp-server-linux-x64"
+> args = []
+> env_vars = ["DISPLAY"]
+> ```
+
 ## Arguments
 
 Customize the behavior of the server by specifying arguments in one of these ways:
