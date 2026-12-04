@@ -14,6 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/matlablocator/matlabversion"
+	"github.com/matlab/matlab-mcp-server/internal/facades/iofacade"
+	"github.com/matlab/matlab-mcp-server/internal/facades/osfacade"
 	"github.com/matlab/matlab-mcp-server/tests/system/testdata"
 	"github.com/matlab/matlab-mcp-server/tests/testutils/otel"
 	"github.com/stretchr/testify/suite"
@@ -26,6 +29,8 @@ const (
 	magicSquareToolHash = "5b82b619eb287ccc"
 
 	bakedEndpointSourceFile = "internal/adaptors/application/parameter/defaultparameters/endpoint_generated.go"
+
+	firstReleaseWithSessionID = "R2024b"
 )
 
 type TelemetryTestSuite struct {
@@ -155,6 +160,20 @@ func (s *TelemetryTestSuite) TestTelemetry_ToolCallRequestTelemetry() {
 	containsCleartext, err := exports.ContainsString(magicSquareToolName)
 	s.Require().NoError(err)
 	s.False(containsCleartext, "cleartext extension tool name must never reach the collector")
+
+	sessionIDs := exports.AttributeValues("tool.calls_request", "matlab.session.id")
+
+	version, err := matlabversion.New(osfacade.New(), iofacade.New()).Get(s.matlabRoot())
+	s.Require().NoError(err, "should read the MATLAB release under test")
+
+	if releaseNumber(version.ReleaseFamily) < releaseNumber(firstReleaseWithSessionID) {
+		s.Empty(sessionIDs, "matlab.session.id must be omitted before %s", firstReleaseWithSessionID)
+		return
+	}
+	s.Require().NotEmpty(sessionIDs, "matlab.session.id must be present from %s", firstReleaseWithSessionID)
+	for _, sessionID := range sessionIDs {
+		s.Regexp(`^[0-9A-Za-z]+$`, sessionID, "matlab.session.id must be a bare ID")
+	}
 }
 
 func (s *TelemetryTestSuite) TestTelemetry_BakedEndpointExportsWithoutBeingConfigured() {

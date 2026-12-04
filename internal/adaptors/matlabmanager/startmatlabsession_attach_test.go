@@ -96,15 +96,16 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_HappyPath(t *t
 		Return(entities.PingResponse{IsAlive: true}).
 		Once()
 
-	expectedCorrelationIDRequest := entities.EvalRequest{
-		Code: matlabmanager.CorrelationIDRetrievalCode,
+	expectedCorrelationIDRequest := entities.FEvalRequest{
+		Function:   matlabmanager.CorrelationIDFunction,
+		NumOutputs: 1,
 	}
 
-	expectedCorrelationID := "abc-123"
+	expectedCorrelationID := "abc123"
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), expectedCorrelationIDRequest).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), expectedCorrelationIDRequest).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
@@ -210,7 +211,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_PassesDiscover
 
 	expectedCtx := t.Context()
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	mockSessionStore.EXPECT().
 		SessionIDByFingerprint(expectedFingerprint).
@@ -233,8 +234,8 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_PassesDiscover
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	var capturedSession matlabsessionstore.ActiveSession
@@ -633,7 +634,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_StopSession_Re
 
 	var capturedSession matlabsessionstore.ActiveSession
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	mockSessionStore.EXPECT().
 		SessionIDByFingerprint(expectedFingerprint).
@@ -656,8 +657,8 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_StopSession_Re
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
@@ -830,7 +831,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_S
 		Watcher: mockWatcher,
 	}
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	clientInfo := entities.MCPClientInfo{Title: "Claude Code", Name: "claude"}
 	expectedGreetingInfo := entities.GreetingInfo{ClientInfo: clientInfo, ShowMATLABDesktop: true}
@@ -862,8 +863,8 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_S
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(matchesBubbleCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(matchesBubbleCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	// The store already holds this session, so Add reports a duplicate.
@@ -970,7 +971,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_D
 		Watcher: mockWatcher,
 	}
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	clientInfo := entities.MCPClientInfo{Title: "Claude Code", Name: "claude"}
 	expectedGreetingInfo := entities.GreetingInfo{ClientInfo: clientInfo, ShowMATLABDesktop: true}
@@ -1002,8 +1003,8 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_D
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(matchesBubbleCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(matchesBubbleCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	// The store already holds this session, so Add reports a duplicate.
@@ -1110,7 +1111,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_L
 		Watcher: mockWatcher,
 	}
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	clientInfo := entities.MCPClientInfo{Title: "Claude Code", Name: "claude"}
 	expectedGreetingInfo := entities.GreetingInfo{ClientInfo: clientInfo, ShowMATLABDesktop: true}
@@ -1142,8 +1143,8 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_L
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(matchesBubbleCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(matchesBubbleCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	// The store already holds this session, so Add reports a duplicate.
@@ -1249,7 +1250,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_AddError_Stops
 		Watcher: mockWatcher,
 	}
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	clientInfo := entities.MCPClientInfo{Title: "Claude Code", Name: "claude"}
 	expectedGreetingInfo := entities.GreetingInfo{ClientInfo: clientInfo, ShowMATLABDesktop: true}
@@ -1281,8 +1282,8 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_AddError_Stops
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(matchesBubbleCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(matchesBubbleCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	// The store already holds this session, so Add reports a duplicate.
@@ -1379,7 +1380,7 @@ func attachWithReread(t *testing.T, reread func(callback func(sessiondiscovery.S
 		Watcher: mockWatcher,
 	}
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	clientInfo := entities.MCPClientInfo{Title: "Claude Code", Name: "claude"}
 	expectedGreetingInfo := entities.GreetingInfo{ClientInfo: clientInfo, ShowMATLABDesktop: true}
@@ -1406,8 +1407,8 @@ func attachWithReread(t *testing.T, reread func(callback func(sessiondiscovery.S
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: "corr-id"}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().

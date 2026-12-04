@@ -21,25 +21,100 @@ func TestRetrieveCorrelationID_HappyPath(t *testing.T) {
 	mockLogger := testutils.NewInspectableLogger()
 	ctx := t.Context()
 
-	expectedRequest := entities.EvalRequest{
-		Code: matlabmanager.CorrelationIDRetrievalCode,
+	expectedRequest := entities.FEvalRequest{
+		Function:   matlabmanager.CorrelationIDFunction,
+		NumOutputs: 1,
 	}
 
-	expectedCorrelationID := "session-abc-123"
+	expectedCorrelationID := "k2m9x7q4w1n8b5v3c6z0p2r7t"
 
 	mockClient.EXPECT().
-		Eval(ctx, mockLogger.AsMockArg(), expectedRequest).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID + "\n"}, nil).
+		FEval(ctx, mockLogger.AsMockArg(), expectedRequest).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	// Act
 	result := matlabmanager.RetrieveCorrelationIDForTesting(ctx, mockLogger, mockClient)
 
 	// Assert
-	assert.Equal(t, expectedCorrelationID, result, "correlation ID trimmed of whitespace")
+	assert.Equal(t, expectedCorrelationID, result)
 }
 
-func TestRetrieveCorrelationID_EmptyResponse_ReturnsEmpty(t *testing.T) {
+func TestCorrelationIDFromOutput_HappyPath(t *testing.T) {
+	testCases := []struct {
+		Name       string
+		Output     any
+		ExpectedID string
+	}{{
+		Name:       "lowercase ID",
+		Output:     map[string]any{"id": "k2m9x7q4w1n8b5v3c6z0p2r7t"},
+		ExpectedID: "k2m9x7q4w1n8b5v3c6z0p2r7t",
+	}, {
+		Name:       "mixed-case ID",
+		Output:     map[string]any{"id": "7Hq2Lm9XcV4tRz8NpK3wYb"},
+		ExpectedID: "7Hq2Lm9XcV4tRz8NpK3wYb",
+	}, {
+		Name:       "other fields alongside ID",
+		Output:     map[string]any{"id": "k2m9x7q4w1n8b5v3c6z0p2r7t", "other": float64(1)},
+		ExpectedID: "k2m9x7q4w1n8b5v3c6z0p2r7t",
+	}}
+
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			// Act
+			result := matlabmanager.CorrelationIDFromOutputForTesting(tc.Output)
+
+			// Assert
+			assert.Equal(t, tc.ExpectedID, result)
+		})
+	}
+}
+
+func TestCorrelationIDFromOutput_InvalidOutput_ReturnsEmpty(t *testing.T) {
+	testCases := []struct {
+		Name   string
+		Output any
+	}{{
+		Name:   "bare string",
+		Output: "k2m9x7q4w1n8b5v3c6z0p2r7t",
+	}, {
+		Name:   "number",
+		Output: float64(42),
+	}, {
+		Name:   "nil",
+		Output: nil,
+	}, {
+		Name:   "no id field",
+		Output: map[string]any{"other": "k2m9x7q4w1n8b5v3c6z0p2r7t"},
+	}, {
+		Name:   "non-string id",
+		Output: map[string]any{"id": float64(42)},
+	}, {
+		Name:   "empty id",
+		Output: map[string]any{"id": ""},
+	}, {
+		Name:   "id with trailing newline",
+		Output: map[string]any{"id": "k2m9x7q4w1n8b5v3c6z0p2r7t\n"},
+	}, {
+		Name:   "id with unexpected characters",
+		Output: map[string]any{"id": "00000000-0000-4000-8000-000000000000"},
+	}, {
+		Name:   "id with non-ASCII letters",
+		Output: map[string]any{"id": "示例文本"},
+	}}
+
+	for _, tc := range testCases {
+		t.Run(tc.Name, func(t *testing.T) {
+			// Act
+			result := matlabmanager.CorrelationIDFromOutputForTesting(tc.Output)
+
+			// Assert
+			assert.Empty(t, result)
+		})
+	}
+}
+
+func TestRetrieveCorrelationID_NoOutputs_ReturnsEmpty(t *testing.T) {
 	// Arrange
 	mockClient := &entitiesmocks.MockMATLABSessionClient{}
 	defer mockClient.AssertExpectations(t)
@@ -47,13 +122,14 @@ func TestRetrieveCorrelationID_EmptyResponse_ReturnsEmpty(t *testing.T) {
 	mockLogger := testutils.NewInspectableLogger()
 	ctx := t.Context()
 
-	expectedRequest := entities.EvalRequest{
-		Code: matlabmanager.CorrelationIDRetrievalCode,
+	expectedRequest := entities.FEvalRequest{
+		Function:   matlabmanager.CorrelationIDFunction,
+		NumOutputs: 1,
 	}
 
 	mockClient.EXPECT().
-		Eval(ctx, mockLogger.AsMockArg(), expectedRequest).
-		Return(entities.EvalResponse{ConsoleOutput: ""}, nil).
+		FEval(ctx, mockLogger.AsMockArg(), expectedRequest).
+		Return(entities.FEvalResponse{}, nil).
 		Once()
 
 	// Act
@@ -63,7 +139,7 @@ func TestRetrieveCorrelationID_EmptyResponse_ReturnsEmpty(t *testing.T) {
 	assert.Empty(t, result)
 }
 
-func TestRetrieveCorrelationID_EvalError_ReturnsEmpty(t *testing.T) {
+func TestRetrieveCorrelationID_FEvalError_ReturnsEmpty(t *testing.T) {
 	// Arrange
 	mockClient := &entitiesmocks.MockMATLABSessionClient{}
 	defer mockClient.AssertExpectations(t)
@@ -71,22 +147,21 @@ func TestRetrieveCorrelationID_EvalError_ReturnsEmpty(t *testing.T) {
 	mockLogger := testutils.NewInspectableLogger()
 	ctx := t.Context()
 
-	expectedRequest := entities.EvalRequest{
-		Code: matlabmanager.CorrelationIDRetrievalCode,
+	expectedRequest := entities.FEvalRequest{
+		Function:   matlabmanager.CorrelationIDFunction,
+		NumOutputs: 1,
 	}
 
-	evalErr := assert.AnError
-
 	mockClient.EXPECT().
-		Eval(ctx, mockLogger.AsMockArg(), expectedRequest).
-		Return(entities.EvalResponse{}, evalErr).
+		FEval(ctx, mockLogger.AsMockArg(), expectedRequest).
+		Return(entities.FEvalResponse{}, assert.AnError).
 		Once()
 
 	// Act
 	result := matlabmanager.RetrieveCorrelationIDForTesting(ctx, mockLogger, mockClient)
 
 	// Assert
-	assert.Empty(t, result, "eval error must not surface as a non-empty ID")
+	assert.Empty(t, result, "FEval error must not surface as a non-empty ID")
 }
 
 func TestMATLABManager_GetSessionCorrelationID_HappyPath(t *testing.T) {

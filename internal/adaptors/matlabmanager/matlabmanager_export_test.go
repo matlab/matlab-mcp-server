@@ -15,7 +15,11 @@ func RetrieveCorrelationIDForTesting(ctx context.Context, sessionLogger entities
 	return retrieveCorrelationID(ctx, sessionLogger, client)
 }
 
-const CorrelationIDRetrievalCode = correlationIDRetrievalCode
+func CorrelationIDFromOutputForTesting(output any) string {
+	return correlationIDFromOutput(output)
+}
+
+const CorrelationIDFunction = correlationIDFunction
 
 func (m *MATLABManager) SetMATLABSessionConnectionRetryInterval(matlabSessionConnectionRetryInterval time.Duration) {
 	m.matlabSessionConnectionRetryInterval = matlabSessionConnectionRetryInterval

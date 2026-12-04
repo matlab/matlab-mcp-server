@@ -90,15 +90,16 @@ func TestMATLABManager_StartMATLABSession_HappyPath(t *testing.T) {
 		Return(mockSessionClient, nil).
 		Once()
 
-	expectedCorrelationIDRequest := entities.EvalRequest{
-		Code: matlabmanager.CorrelationIDRetrievalCode,
+	expectedCorrelationIDRequest := entities.FEvalRequest{
+		Function:   matlabmanager.CorrelationIDFunction,
+		NumOutputs: 1,
 	}
 
-	expectedCorrelationID := "abc-123"
+	expectedCorrelationID := "abc123"
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), expectedCorrelationIDRequest).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), expectedCorrelationIDRequest).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
@@ -191,7 +192,7 @@ func TestMATLABManager_StartMATLABSession_NoDesktop_GreetingReceivesShowMATLABDe
 
 	expectedCtx := t.Context()
 
-	expectedCorrelationID := "abc-123"
+	expectedCorrelationID := "abc123"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
@@ -204,8 +205,8 @@ func TestMATLABManager_StartMATLABSession_NoDesktop_GreetingReceivesShowMATLABDe
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
@@ -298,7 +299,7 @@ func TestMATLABManager_StartMATLABSession_GreetingError_IsSwallowed(t *testing.T
 
 	expectedCtx := t.Context()
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
@@ -311,8 +312,8 @@ func TestMATLABManager_StartMATLABSession_GreetingError_IsSwallowed(t *testing.T
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
@@ -543,7 +544,7 @@ func TestMATLABManager_StartMATLABSession_LocalSession_PopulatesSessionDetails(t
 
 	expectedCtx := t.Context()
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
@@ -556,8 +557,8 @@ func TestMATLABManager_StartMATLABSession_LocalSession_PopulatesSessionDetails(t
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	var capturedSession matlabsessionstore.ActiveSession
@@ -663,7 +664,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalsExitThenCleanup(
 
 	var capturedSession matlabsessionstore.ActiveSession
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
@@ -676,8 +677,8 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalsExitThenCleanup(
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
@@ -785,7 +786,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalError_StillRunsCl
 
 	var capturedSession matlabsessionstore.ActiveSession
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
@@ -798,8 +799,8 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalError_StillRunsCl
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
@@ -906,7 +907,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_PendingGreetingWithDe
 
 	var capturedSession matlabsessionstore.ActiveSession
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
@@ -919,8 +920,8 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_PendingGreetingWithDe
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().
@@ -1043,7 +1044,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_CleanupError_IsPropag
 
 	var capturedSession matlabsessionstore.ActiveSession
 
-	expectedCorrelationID := "corr-id"
+	expectedCorrelationID := "corrid"
 
 	mockMATLABServices.EXPECT().
 		StartLocalMATLABSession(expectedCtx, mockLogger.AsMockArg(), expectedLocalSessionDetails).
@@ -1056,8 +1057,8 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_CleanupError_IsPropag
 		Once()
 
 	mockSessionClient.EXPECT().
-		Eval(expectedCtx, mockLogger.AsMockArg(), entities.EvalRequest{Code: matlabmanager.CorrelationIDRetrievalCode}).
-		Return(entities.EvalResponse{ConsoleOutput: expectedCorrelationID}, nil).
+		FEval(expectedCtx, mockLogger.AsMockArg(), entities.FEvalRequest{Function: matlabmanager.CorrelationIDFunction, NumOutputs: 1}).
+		Return(entities.FEvalResponse{Outputs: []any{map[string]any{"id": expectedCorrelationID}}}, nil).
 		Once()
 
 	mockSessionStore.EXPECT().

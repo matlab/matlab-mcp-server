@@ -95,8 +95,7 @@ func (s *LazyLoadTestSuite) TestLazyLoad_SecondToolCallReusesSession() {
 	s.Require().NoError(err)
 	s.Require().Len(instanceEvents, 1, "only one mock MATLAB instance should have been created")
 	s.True(instanceEvents[0].HasEvalsInOrder("disp('first')", "disp('second')"), "should have recorded both user evals in order")
-	s.Equal(2, instanceEvents[0].CountEvent(mockruntime.EventEval)-countCorrelationIDEvals(instanceEvents[0]),
-		"should have exactly two user evals (excluding correlation ID evals)")
+	s.Equal(2, instanceEvents[0].CountEvent(mockruntime.EventEval), "should have exactly two user evals")
 }
 
 func (s *LazyLoadTestSuite) TestReconnection_AfterExit_MATLABRestartsOnNextToolCall() {
@@ -132,18 +131,8 @@ func (s *LazyLoadTestSuite) TestReconnection_AfterExit_MATLABRestartsOnNextToolC
 	s.False(instanceEvents[1].HasEvent(mockruntime.EventExitRequested), "second instance should not have an exit event")
 }
 
-func countCorrelationIDEvals(ie mockruntime.InstanceEvents) int {
-	n := 0
-	for _, e := range ie.Events {
-		if isCorrelationIDEval(e) {
-			n++
-		}
-	}
-	return n
-}
-
-func isCorrelationIDEval(e mockruntime.Event) bool {
-	return e.Type == mockruntime.EventEval && strings.Contains(e.Code, "serviceprocess.getClientId")
+func isCorrelationIDEvent(e mockruntime.Event) bool {
+	return e.Type == mockruntime.EventFeval && strings.Contains(e.Function, "serviceprocess.getClientId")
 }
 
 func isTitleEvent(e mockruntime.Event) bool {
@@ -154,7 +143,7 @@ func isTitleEvent(e mockruntime.Event) bool {
 }
 
 func isInfraEvent(e mockruntime.Event) bool {
-	return isTitleEvent(e) || isCorrelationIDEval(e)
+	return isTitleEvent(e) || isCorrelationIDEvent(e)
 }
 
 func countTitleEvals(ie mockruntime.InstanceEvents) int {
