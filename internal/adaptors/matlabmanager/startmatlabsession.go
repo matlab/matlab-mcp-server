@@ -43,15 +43,15 @@ func (m *MATLABManager) StartMATLABSession(ctx context.Context, sessionLogger en
 		if err != nil {
 			return zeroValue, err
 		}
-		embeddedConnectorClient, err := m.clientFactory.New(details.ConnectionDetails)
+		sessionClient, err := m.clientFactory.New(details.ConnectionDetails)
 		if err != nil {
 			if cleanupErr := sessionCleanup(); cleanupErr != nil {
 				sessionLogger.WithError(cleanupErr).Error("Failed to clean up session after client factory error")
 			}
 			return zeroValue, err
 		}
-		correlationID := retrieveCorrelationID(ctx, sessionLogger, embeddedConnectorClient)
-		gateClient, _, _ := m.indicateConnection(sessionLogger, embeddedConnectorClient, request.ShowMATLABDesktop)
+		correlationID := retrieveCorrelationID(ctx, sessionLogger, sessionClient)
+		gateClient, _, _ := m.indicateConnection(sessionLogger, sessionClient, request.ShowMATLABDesktop)
 
 		// Normal tool calls go through the greeting gate (gateClient); teardown evals
 		// exit() on the raw connector so it never blocks on a pending greeting.
@@ -63,7 +63,7 @@ func (m *MATLABManager) StartMATLABSession(ctx context.Context, sessionLogger en
 		// on timeout) and removes the session directory. sessionCleanup still runs even
 		// if exit() fails, so the process and temp files are never leaked.
 		session.AddCleanupTaskWithContext(func(ctx context.Context, sessionLogger entities.Logger) error {
-			_, err := embeddedConnectorClient.Eval(ctx, sessionLogger, entities.EvalRequest{Code: "exit()"})
+			_, err := sessionClient.Eval(ctx, sessionLogger, entities.EvalRequest{Code: "exit()"})
 			return err
 		})
 		// The instance ID is a fresh UUID, so this fingerprint cannot already be in the store.
@@ -92,12 +92,12 @@ func (m *MATLABManager) StartMATLABSession(ctx context.Context, sessionLogger en
 			return existingID, nil
 		}
 
-		embeddedConnectorClient, err := m.clientFactory.New(discovered.Details.ConnectionDetails)
+		sessionClient, err := m.clientFactory.New(discovered.Details.ConnectionDetails)
 		if err != nil {
 			return zeroValue, err
 		}
 
-		response := embeddedConnectorClient.Ping(ctx, sessionLogger)
+		response := sessionClient.Ping(ctx, sessionLogger)
 		if !response.IsAlive {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return zeroValue, ctxErr
@@ -106,9 +106,9 @@ func (m *MATLABManager) StartMATLABSession(ctx context.Context, sessionLogger en
 			return zeroValue, ErrMATLABSessionNotAlive
 		}
 
-		correlationID := retrieveCorrelationID(ctx, sessionLogger, embeddedConnectorClient)
+		correlationID := retrieveCorrelationID(ctx, sessionLogger, sessionClient)
 		const showMATLABDesktop = true
-		gateClient, titleTask, originalTitle := m.indicateConnection(sessionLogger, embeddedConnectorClient, showMATLABDesktop)
+		gateClient, titleTask, originalTitle := m.indicateConnection(sessionLogger, sessionClient, showMATLABDesktop)
 
 		session := newMATLABSession(gateClient, discovered.Details)
 
@@ -117,7 +117,7 @@ func (m *MATLABManager) StartMATLABSession(ctx context.Context, sessionLogger en
 		// running.
 		session.AddCleanupTaskWithContext(func(ctx context.Context, sessionLogger entities.Logger) error {
 			if titleTask.Wait(ctx) && *originalTitle != "" {
-				if err := m.connectionIndicator.RestoreTitle(ctx, sessionLogger, embeddedConnectorClient, *originalTitle); err != nil {
+				if err := m.connectionIndicator.RestoreTitle(ctx, sessionLogger, sessionClient, *originalTitle); err != nil {
 					sessionLogger.WithError(err).Warn("failed to restore MATLAB desktop title on detach")
 				}
 			}

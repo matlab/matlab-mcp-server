@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
@@ -49,7 +49,7 @@ func TestSessionSelector_SelectSessionToAttachTo_WithSessionDetails_HappyPath(t 
 	sessionDetailsJSON := `{"port":31515,"certificate":"/path/to/cert.pem","apiKey":"test-api-key"}`
 	expectedDiscovered := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:           "localhost",
 				Port:           "31515",
 				APIKey:         "test-api-key",
@@ -98,7 +98,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_HappyPath(t *testing.
 
 	expectedDiscovered := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:           "localhost",
 				Port:           "31515",
 				APIKey:         "test-api-key",
@@ -147,7 +147,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_MultipleSessionsUsesF
 
 	firstDiscovered := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:   "localhost",
 				Port:   "31515",
 				APIKey: "first-api-key",
@@ -156,7 +156,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_MultipleSessionsUsesF
 	}
 	secondDiscovered := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:   "localhost",
 				Port:   "31516",
 				APIKey: "second-api-key",
@@ -204,7 +204,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_SelectsMostRecentByMo
 
 	olderSession := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:   "localhost",
 				Port:   "31515",
 				APIKey: "older-key",
@@ -216,7 +216,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_SelectsMostRecentByMo
 	}
 	newestSession := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:   "localhost",
 				Port:   "31516",
 				APIKey: "newest-key",
@@ -228,7 +228,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_SelectsMostRecentByMo
 	}
 	middleSession := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:   "localhost",
 				Port:   "31517",
 				APIKey: "middle-key",
@@ -345,7 +345,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_DeadSessionIsFiltered
 
 	deadSession := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:   "localhost",
 				Port:   "31515",
 				APIKey: "dead-key",
@@ -358,7 +358,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_DeadSessionIsFiltered
 	}
 	aliveSession := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:   "localhost",
 				Port:   "31516",
 				APIKey: "alive-key",
@@ -411,7 +411,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_DeadSessionRevivedByM
 	defer mockSessionDiscoverer.AssertExpectations(t)
 
 	originalDetails := sessiondiscovery.SessionDetails{
-		ConnectionDetails: embeddedconnector.ConnectionDetails{
+		ConnectionDetails: connectionclient.ConnectionDetails{
 			Host:   "localhost",
 			Port:   "31515",
 			APIKey: "revived-key",
@@ -425,7 +425,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_DeadSessionRevivedByM
 	// Discovery returns the session with an updated modifiedTime — session is revived.
 	discoveredSession := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:   "localhost",
 				Port:   "31515",
 				APIKey: "revived-key",
@@ -480,7 +480,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_DeadSessionRevivedByA
 
 	// The file was rewritten with a new API key but the same modifiedTime.
 	originalDetails := sessiondiscovery.SessionDetails{
-		ConnectionDetails: embeddedconnector.ConnectionDetails{
+		ConnectionDetails: connectionclient.ConnectionDetails{
 			Host:   "localhost",
 			Port:   "31515",
 			APIKey: "original-key",
@@ -492,7 +492,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_DeadSessionRevivedByA
 	}
 	discoveredSession := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:   "localhost",
 				Port:   "31515",
 				APIKey: "rewritten-key",
@@ -547,7 +547,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_DeadSessionRevivedByC
 
 	// The file was rewritten with a new certificate but the same key and modifiedTime.
 	originalDetails := sessiondiscovery.SessionDetails{
-		ConnectionDetails: embeddedconnector.ConnectionDetails{
+		ConnectionDetails: connectionclient.ConnectionDetails{
 			Host:           "localhost",
 			Port:           "31515",
 			APIKey:         "same-key",
@@ -560,7 +560,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_DeadSessionRevivedByC
 	}
 	discoveredSession := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:           "localhost",
 				Port:           "31515",
 				APIKey:         "same-key",
@@ -613,7 +613,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_AllDeadSessionsReturn
 	defer mockSessionDiscoverer.AssertExpectations(t)
 
 	deadSession := sessiondiscovery.SessionDetails{
-		ConnectionDetails: embeddedconnector.ConnectionDetails{
+		ConnectionDetails: connectionclient.ConnectionDetails{
 			Host:   "localhost",
 			Port:   "31515",
 			APIKey: "dead-key",
@@ -665,7 +665,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_DeadSessionPrunedWhen
 	defer mockSessionDiscoverer.AssertExpectations(t)
 
 	deadSession := sessiondiscovery.SessionDetails{
-		ConnectionDetails: embeddedconnector.ConnectionDetails{
+		ConnectionDetails: connectionclient.ConnectionDetails{
 			Host:   "localhost",
 			Port:   "31515",
 			APIKey: "dead-key",
@@ -678,7 +678,7 @@ func TestSessionSelector_SelectSessionToAttachTo_Discovery_DeadSessionPrunedWhen
 
 	aliveSession := sessiondiscovery.DiscoveredSession{
 		Details: sessiondiscovery.SessionDetails{
-			ConnectionDetails: embeddedconnector.ConnectionDetails{
+			ConnectionDetails: connectionclient.ConnectionDetails{
 				Host:   "localhost",
 				Port:   "31516",
 				APIKey: "alive-key",

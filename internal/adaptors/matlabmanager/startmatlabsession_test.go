@@ -11,7 +11,7 @@ import (
 
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/datatypes"
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionstore"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
@@ -61,7 +61,7 @@ func TestMATLABManager_StartMATLABSession_HappyPath(t *testing.T) {
 	expectedMATLABRoot := filepath.Join("path", "to", "matlab", "R2023a")
 	expectedSessionID := entities.SessionID(123)
 
-	connectionDetails := embeddedconnector.ConnectionDetails{
+	connectionDetails := connectionclient.ConnectionDetails{
 		Host: "localhost",
 		Port: "1234",
 	}
@@ -172,7 +172,7 @@ func TestMATLABManager_StartMATLABSession_NoDesktop_GreetingReceivesShowMATLABDe
 	expectedMATLABRoot := filepath.Join("path", "to", "matlab", "R2023a")
 	expectedSessionID := entities.SessionID(123)
 
-	connectionDetails := embeddedconnector.ConnectionDetails{
+	connectionDetails := connectionclient.ConnectionDetails{
 		Host: "localhost",
 		Port: "1234",
 	}
@@ -279,7 +279,7 @@ func TestMATLABManager_StartMATLABSession_GreetingError_IsSwallowed(t *testing.T
 	expectedMATLABRoot := filepath.Join("path", "to", "matlab", "R2023a")
 	expectedSessionID := entities.SessionID(123)
 
-	connectionDetails := embeddedconnector.ConnectionDetails{
+	connectionDetails := connectionclient.ConnectionDetails{
 		Host: "localhost",
 		Port: "1234",
 	}
@@ -451,7 +451,7 @@ func TestMATLABManager_StartMATLABSession_ClientFactoryError(t *testing.T) {
 	defer mockConfigFactory.AssertExpectations(t)
 
 	expectedMATLABRoot := filepath.Join("path", "to", "matlab", "R2023a")
-	connectionDetails := embeddedconnector.ConnectionDetails{
+	connectionDetails := connectionclient.ConnectionDetails{
 		Host: "localhost",
 		Port: "12345",
 	}
@@ -524,7 +524,7 @@ func TestMATLABManager_StartMATLABSession_LocalSession_PopulatesSessionDetails(t
 	expectedSessionID := entities.SessionID(123)
 	expectedInstanceID := "test-instance-id"
 
-	connectionDetails := embeddedconnector.ConnectionDetails{
+	connectionDetails := connectionclient.ConnectionDetails{
 		Host:     "localhost",
 		Port:     "1234",
 		BasePath: "/matlab",
@@ -641,7 +641,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalsExitThenCleanup(
 	expectedMATLABRoot := filepath.Join("path", "to", "matlab", "R2023a")
 	expectedSessionID := entities.SessionID(123)
 
-	connectionDetails := embeddedconnector.ConnectionDetails{
+	connectionDetails := connectionclient.ConnectionDetails{
 		Host: "localhost",
 		Port: "1234",
 	}
@@ -762,7 +762,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_EvalError_StillRunsCl
 	expectedMATLABRoot := filepath.Join("path", "to", "matlab", "R2023a")
 	expectedSessionID := entities.SessionID(123)
 
-	connectionDetails := embeddedconnector.ConnectionDetails{
+	connectionDetails := connectionclient.ConnectionDetails{
 		Host: "localhost",
 		Port: "1234",
 	}
@@ -884,7 +884,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_PendingGreetingWithDe
 	expectedMATLABRoot := filepath.Join("path", "to", "matlab", "R2023a")
 	expectedSessionID := entities.SessionID(123)
 
-	connectionDetails := embeddedconnector.ConnectionDetails{
+	connectionDetails := connectionclient.ConnectionDetails{
 		Host: "localhost",
 		Port: "1234",
 	}
@@ -1021,7 +1021,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_CleanupError_IsPropag
 	expectedMATLABRoot := filepath.Join("path", "to", "matlab", "R2023a")
 	expectedSessionID := entities.SessionID(123)
 
-	connectionDetails := embeddedconnector.ConnectionDetails{
+	connectionDetails := connectionclient.ConnectionDetails{
 		Host: "localhost",
 		Port: "1234",
 	}
@@ -1110,7 +1110,7 @@ func TestMATLABManager_StartMATLABSession_LocalStopSession_CleanupError_IsPropag
 }
 
 // localSessionDetails is what the local service returns for a freshly started session.
-func localSessionDetails(connectionDetails embeddedconnector.ConnectionDetails, instanceID string) sessiondiscovery.SessionDetails {
+func localSessionDetails(connectionDetails connectionclient.ConnectionDetails, instanceID string) sessiondiscovery.SessionDetails {
 	return sessiondiscovery.SessionDetails{
 		ConnectionDetails: connectionDetails,
 		SessionMetadata: entities.SessionMetadata{

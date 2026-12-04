@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager"
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionstore"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
@@ -55,7 +55,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_HappyPath(t *t
 	defer mockWatcher.AssertExpectations(t)
 
 	expectedSessionID := entities.SessionID(42)
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+	expectedConnectionDetails := connectionclient.ConnectionDetails{
 		Host:           "localhost",
 		Port:           "31515",
 		APIKey:         "test-api-key",
@@ -185,7 +185,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_PassesDiscover
 	defer mockWatcher.AssertExpectations(t)
 
 	expectedSessionID := entities.SessionID(42)
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+	expectedConnectionDetails := connectionclient.ConnectionDetails{
 		Host:           "localhost",
 		Port:           "31515",
 		APIKey:         "test-api-key",
@@ -353,7 +353,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_ClientFactoryE
 	mockConnectionIndicator := &mocks.MockConnectionIndicator{}
 	defer mockConnectionIndicator.AssertExpectations(t)
 
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+	expectedConnectionDetails := connectionclient.ConnectionDetails{
 		Host:           "localhost",
 		Port:           "31515",
 		APIKey:         "key",
@@ -421,7 +421,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_PingFailure(t 
 	mockSessionClient := &entitiesmocks.MockMATLABSessionClient{}
 	defer mockSessionClient.AssertExpectations(t)
 
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+	expectedConnectionDetails := connectionclient.ConnectionDetails{
 		Host:           "localhost",
 		Port:           "31515",
 		APIKey:         "test-api-key",
@@ -528,7 +528,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_PingCutShortBy
 			mockSessionClient := &entitiesmocks.MockMATLABSessionClient{}
 			defer mockSessionClient.AssertExpectations(t)
 
-			expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+			expectedConnectionDetails := connectionclient.ConnectionDetails{
 				Host:           "localhost",
 				Port:           "31515",
 				APIKey:         "test-api-key",
@@ -606,7 +606,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_StopSession_Re
 	defer mockWatcher.AssertExpectations(t)
 
 	expectedSessionID := entities.SessionID(42)
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+	expectedConnectionDetails := connectionclient.ConnectionDetails{
 		Host:           "localhost",
 		Port:           "31515",
 		APIKey:         "test-api-key",
@@ -815,7 +815,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_S
 		Once()
 
 	existingSessionID := entities.SessionID(7)
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+	expectedConnectionDetails := connectionclient.ConnectionDetails{
 		Host:           "localhost",
 		Port:           "31515",
 		APIKey:         "test-api-key",
@@ -955,7 +955,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_D
 		Once()
 
 	existingSessionID := entities.SessionID(7)
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+	expectedConnectionDetails := connectionclient.ConnectionDetails{
 		Host:           "localhost",
 		Port:           "31515",
 		APIKey:         "test-api-key",
@@ -1095,7 +1095,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_L
 		Once()
 
 	existingSessionID := entities.SessionID(7)
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+	expectedConnectionDetails := connectionclient.ConnectionDetails{
 		Host:           "localhost",
 		Port:           "31515",
 		APIKey:         "test-api-key",
@@ -1234,7 +1234,7 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_AddError_Stops
 		Return(func() { watcherStopped = true }).
 		Once()
 
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+	expectedConnectionDetails := connectionclient.ConnectionDetails{
 		Host:           "localhost",
 		Port:           "31515",
 		APIKey:         "test-api-key",
@@ -1365,7 +1365,7 @@ func attachWithReread(t *testing.T, reread func(callback func(sessiondiscovery.S
 	defer mockWatcher.AssertExpectations(t)
 
 	expectedSessionID := entities.SessionID(42)
-	expectedConnectionDetails := embeddedconnector.ConnectionDetails{
+	expectedConnectionDetails := connectionclient.ConnectionDetails{
 		Host:           "localhost",
 		Port:           "31515",
 		APIKey:         "test-api-key",

@@ -64,7 +64,7 @@ func main() {
 			return
 		}
 
-		if err := runHappyPath(ctx, runtime, recorder); err != nil {
+		if err := runHappyPath(ctx, runtime, recorder, cfg.BasePath); err != nil {
 			log.Printf("mock MATLAB startup failed: %v", err)
 			os.Exit(1)
 		}
@@ -74,7 +74,7 @@ func main() {
 		}
 		os.Exit(1)
 	default:
-		if err := runHappyPath(ctx, runtime, recorder); err != nil {
+		if err := runHappyPath(ctx, runtime, recorder, cfg.BasePath); err != nil {
 			log.Printf("mock MATLAB startup failed: %v", err)
 			os.Exit(1)
 		}
@@ -89,7 +89,7 @@ func initEventRecorder() (*mockruntime.EventRecorder, error) {
 	return mockruntime.NewEventRecorder(logDir)
 }
 
-func runHappyPath(ctx context.Context, runtime *mockruntime.Runtime, recorder *mockruntime.EventRecorder) error {
+func runHappyPath(ctx context.Context, runtime *mockruntime.Runtime, recorder *mockruntime.EventRecorder, basePath string) error {
 	sessionDir := os.Getenv(envSessionDir)
 	apiKey := os.Getenv("MWAPIKEY")
 	certFile := os.Getenv("MW_CERTFILE")
@@ -104,7 +104,7 @@ func runHappyPath(ctx context.Context, runtime *mockruntime.Runtime, recorder *m
 		return fmt.Errorf("failed to generate TLS cert: %w", err)
 	}
 
-	if err := startConnectorServer(ctx, sessionDir, apiKey, tlsCfg, recorder); err != nil {
+	if err := startConnectorServer(ctx, sessionDir, basePath, apiKey, tlsCfg, recorder); err != nil {
 		return fmt.Errorf("server error: %w", err)
 	}
 

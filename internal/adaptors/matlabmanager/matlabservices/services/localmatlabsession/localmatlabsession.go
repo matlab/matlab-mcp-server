@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/datatypes"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/localmatlabsession/directory"
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 )
@@ -121,7 +121,7 @@ func (m *Starter) StartLocalMATLABSession(ctx context.Context, logger entities.L
 
 	instanceID := uuid.NewString()
 
-	connectionDetails := embeddedconnector.ConnectionDetails{
+	connectionDetails := connectionclient.ConnectionDetails{
 		ConnectionType: entities.ConnectionTypeEmbeddedConnector,
 		Host:           "localhost",
 		Port:           securePort,

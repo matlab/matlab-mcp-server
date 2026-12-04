@@ -3,10 +3,18 @@
 package functional_test
 
 import (
+	"maps"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
+	"github.com/matlab/matlab-mcp-server/internal/entities"
 	"github.com/matlab/matlab-mcp-server/tests/testutils/mockmatlab"
+	"github.com/matlab/matlab-mcp-server/tests/testutils/mockmatlabproxy"
 	"github.com/matlab/matlab-mcp-server/tests/testutils/sessiondetails"
 	"github.com/stretchr/testify/suite"
 )
@@ -183,6 +191,60 @@ func (s *ExistingDiscoverySessionTestSuite) TestNewerNonLoopbackSessionFile_IsSk
 	s.waitForServerLog(session, "invalid session details: host", 5*time.Second)
 }
 
+func (s *ExistingDiscoverySessionTestSuite) TestProxySession_ConnectsThroughProxy() {
+	ctx := s.T().Context()
+
+	mockSession := s.startMockMATLABBehindProxy()
+	proxy := s.startMockMATLABProxy(mockSession)
+	s.publishProxySession(proxy, s.writeProxyCertificate(proxy), olderModifiedTime)
+
+	session := s.createSession("--matlab-session-discovery-timeout=10s")
+	defer s.CleanupSession(session, true)
+
+	output, err := session.EvaluateCode(ctx, "disp('through proxy')", s.T().TempDir())
+	s.Require().NoError(err)
+	s.Contains(output, "disp('through proxy')")
+
+	s.assertMockReceivedEval(mockSession, "disp('through proxy')")
+	s.Equal([]int{http.StatusOK}, proxyStatuses(proxy))
+
+	serverLogs, err := session.ReadServerLogs()
+	s.Require().NoError(err)
+	s.NotContains(serverLogs, proxyAuthToken)
+}
+
+func (s *ExistingDiscoverySessionTestSuite) TestProxySession_MATLABRestartsBehindProxy_Reattaches() {
+	ctx := s.T().Context()
+
+	firstMATLAB := s.startMockMATLABBehindProxy()
+	proxy := s.startMockMATLABProxy(firstMATLAB)
+	certificatePath := s.writeProxyCertificate(proxy)
+	s.publishProxySession(proxy, certificatePath, olderModifiedTime)
+
+	const discoveryTimeout = 5 * time.Second
+	session := s.createSession("--matlab-session-discovery-timeout=" + discoveryTimeout.String())
+	defer s.CleanupSession(session, false)
+
+	_, err := session.EvaluateCode(ctx, "disp('before restart')", s.T().TempDir())
+	s.Require().NoError(err)
+	s.assertMockReceivedEval(firstMATLAB, "disp('before restart')")
+
+	s.Require().NoError(firstMATLAB.Stop())
+
+	startTime := time.Now()
+	_, err = session.EvaluateCode(ctx, "disp('during restart')", s.T().TempDir())
+	s.assertTimeoutBoundedFailure(startTime, discoveryTimeout, err)
+	s.Contains(proxyStatuses(proxy), http.StatusServiceUnavailable)
+
+	secondMATLAB := s.startMockMATLABBehindProxy()
+	proxy.SetBackend(s.T(), s.backendDetails(secondMATLAB))
+	s.publishProxySession(proxy, certificatePath, newerModifiedTime)
+
+	_, err = session.EvaluateCode(ctx, "disp('after restart')", s.T().TempDir())
+	s.Require().NoError(err)
+	s.assertMockReceivedEval(secondMATLAB, "disp('after restart')")
+}
+
 // --- Session Helpers ---
 
 func (s *ExistingDiscoverySessionTestSuite) startDiscoverableMockMATLAB() *mockmatlab.Session {
@@ -198,4 +260,60 @@ func (s *ExistingDiscoverySessionTestSuite) shareMockMATLABIn(matlabSession *moc
 	path, err := matlabSession.ShareMATLABSessionIn(sessionDir, fileName, fields)
 	s.Require().NoError(err, "should share MATLAB session for discovery")
 	return path
+}
+
+const (
+	proxyBasePath  = "/user/test/session-1/"
+	proxyAuthToken = "functional-proxy-token"
+)
+
+func (s *ExistingDiscoverySessionTestSuite) startMockMATLABBehindProxy() *mockmatlab.Session {
+	s.T().Helper()
+	cfg := mockmatlab.HappyConfig()
+	cfg.BasePath = proxyBasePath
+	return s.startMockMATLABWithConfig(cfg)
+}
+
+func (s *ExistingDiscoverySessionTestSuite) startMockMATLABProxy(backend *mockmatlab.Session) *mockmatlabproxy.Server {
+	s.T().Helper()
+	proxy := mockmatlabproxy.New(s.T(), proxyBasePath, proxyAuthToken)
+	proxy.SetBackend(s.T(), s.backendDetails(backend))
+	return proxy
+}
+
+func (s *ExistingDiscoverySessionTestSuite) backendDetails(backend *mockmatlab.Session) connectionclient.ConnectionDetails {
+	s.T().Helper()
+	details, err := backend.WaitForReady(s.T().Context())
+	s.Require().NoError(err, "mock MATLAB should become ready")
+	return details
+}
+
+func (s *ExistingDiscoverySessionTestSuite) writeProxyCertificate(proxy *mockmatlabproxy.Server) string {
+	s.T().Helper()
+	certificatePath := filepath.Join(s.T().TempDir(), "proxy.pem")
+	s.Require().NoError(os.WriteFile(certificatePath, proxy.ConnectionDetails().CertificatePEM, 0o600))
+	s.Require().NoError(sessiondetails.EnsureCertificateSecure(certificatePath))
+	return certificatePath
+}
+
+func (s *ExistingDiscoverySessionTestSuite) publishProxySession(proxy *mockmatlabproxy.Server, certificatePath, modifiedTime string) {
+	s.T().Helper()
+	details := proxy.ConnectionDetails()
+	detailsJSON, err := sessiondetails.MarshalJSONWithFields(details.Port, certificatePath, details.APIKey, os.Getpid(), map[string]any{
+		"connectionType": string(entities.ConnectionTypeMATLABProxy),
+		"host":           details.Host,
+		"basePath":       details.BasePath,
+		"modifiedTime":   modifiedTime,
+	})
+	s.Require().NoError(err)
+	_, err = sessiondetails.PublishTo(sessiondetails.ResolveSessionDir(s.testHome), "proxy.json", detailsJSON)
+	s.Require().NoError(err, "should publish the proxy session for discovery")
+}
+
+func proxyStatuses(proxy *mockmatlabproxy.Server) []int {
+	statuses := map[int]struct{}{}
+	for _, request := range proxy.Requests() {
+		statuses[request.Status] = struct{}{}
+	}
+	return slices.Sorted(maps.Keys(statuses))
 }

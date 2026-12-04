@@ -13,19 +13,21 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/tests/testutils/mockmatlab/mockruntime"
 )
 
-func startConnectorServer(ctx context.Context, sessionDir, apiKey string, tlsCfg *tls.Config, recorder *mockruntime.EventRecorder) error {
+func startConnectorServer(ctx context.Context, sessionDir, basePath, apiKey string, tlsCfg *tls.Config, recorder *mockruntime.EventRecorder) error {
 	ctx, cancelExit := context.WithCancel(ctx)
 	defer cancelExit()
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/messageservice/json/secure", makeHandler(apiKey, handleEval(cancelExit, recorder)))
-	mux.HandleFunc("/messageservice/json/state", makeHandler(apiKey, handleState))
+	routePrefix := strings.TrimSuffix(basePath, "/")
+	mux.HandleFunc(routePrefix+"/messageservice/json/secure", makeHandler(apiKey, handleEval(cancelExit, recorder)))
+	mux.HandleFunc(routePrefix+"/messageservice/json/state", makeHandler(apiKey, handleState))
 
 	listener, err := tls.Listen("tcp", "127.0.0.1:0", tlsCfg)
 	if err != nil {
@@ -85,20 +87,20 @@ func handleEval(cancelExit context.CancelFunc, recorder *mockruntime.EventRecord
 			return
 		}
 
-		var request embeddedconnector.ConnectorPayload
+		var request connectionclient.ConnectorPayload
 		if err := json.Unmarshal(body, &request); err != nil {
 			http.Error(w, "invalid JSON", http.StatusBadRequest)
 			return
 		}
 
-		var response embeddedconnector.ConnectorPayload
+		var response connectionclient.ConnectorPayload
 
 		if len(request.Messages.Eval) > 0 {
 			code := request.Messages.Eval[0].Code
 			recorder.RecordEval(code)
-			response = embeddedconnector.ConnectorPayload{
-				Messages: embeddedconnector.ConnectorMessage{
-					EvalResponse: []embeddedconnector.EvalResponseMessage{
+			response = connectionclient.ConnectorPayload{
+				Messages: connectionclient.ConnectorMessage{
+					EvalResponse: []connectionclient.EvalResponseMessage{
 						{
 							IsError:     false,
 							ResponseStr: code,
@@ -114,9 +116,9 @@ func handleEval(cancelExit context.CancelFunc, recorder *mockruntime.EventRecord
 
 		if len(request.Messages.FEval) > 0 {
 			recorder.RecordFeval(request.Messages.FEval[0].Function)
-			response = embeddedconnector.ConnectorPayload{
-				Messages: embeddedconnector.ConnectorMessage{
-					FevalResponse: []embeddedconnector.FevalResponseMessage{
+			response = connectionclient.ConnectorPayload{
+				Messages: connectionclient.ConnectorMessage{
+					FevalResponse: []connectionclient.FevalResponseMessage{
 						{
 							IsError:       false,
 							MessageFaults: nil,
@@ -141,9 +143,9 @@ func closeListenerWithLog(listener net.Listener) {
 }
 
 func handleState(w http.ResponseWriter, _ *http.Request) {
-	response := embeddedconnector.ConnectorPayload{
-		Messages: embeddedconnector.ConnectorMessage{
-			PingResponse: []embeddedconnector.PingResponseMessage{
+	response := connectionclient.ConnectorPayload{
+		Messages: connectionclient.ConnectorMessage{
+			PingResponse: []connectionclient.PingResponseMessage{
 				{
 					MessageFaults: nil,
 				},

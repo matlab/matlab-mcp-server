@@ -1046,7 +1046,7 @@ func TestSessionDiscoverer_FromSessionDetails_ConnectionTypeDefault(t *testing.T
 	assert.Equal(t, entities.ConnectionTypeEmbeddedConnector, result.Details.ConnectionType)
 }
 
-func TestSessionDiscoverer_FromSessionDetails_MatlabProxyConnectionTypeRejected(t *testing.T) {
+func TestSessionDiscoverer_FromSessionDetails_MatlabProxyConnectionTypeAccepted(t *testing.T) {
 	// Arrange
 	mockAppDataDirGetter := &mocks.MockAppDataDirGetter{}
 	defer mockAppDataDirGetter.AssertExpectations(t)
@@ -1109,8 +1109,9 @@ func TestSessionDiscoverer_FromSessionDetails_MatlabProxyConnectionTypeRejected(
 	result, err := discoverer.FromSessionDetails(mockLogger, sessionJSON)
 
 	// Assert
-	require.ErrorIs(t, err, sessiondiscovery.ErrInvalidSessionDetails)
-	assert.Empty(t, result.Details.Host)
+	require.NoError(t, err)
+	assert.Equal(t, entities.ConnectionTypeMATLABProxy, result.Details.ConnectionType)
+	assert.Equal(t, "localhost", result.Details.Host)
 }
 
 func TestSessionDiscoverer_FromSessionDetails_InvalidConnectionType(t *testing.T) {

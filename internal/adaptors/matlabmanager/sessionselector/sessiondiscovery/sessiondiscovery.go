@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 	"github.com/matlab/matlab-mcp-server/internal/facades/osfacade"
 )
@@ -264,10 +264,8 @@ func (d *SessionDiscoverer) parseSessionDetails(logger entities.Logger, sessionD
 	if connectionType == "" {
 		connectionType = entities.ConnectionTypeEmbeddedConnector
 	}
-	// Only the embedded connector is supported. matlab-proxy is rejected until it is
-	// explicitly supported.
-	if connectionType != entities.ConnectionTypeEmbeddedConnector {
-		logger.Debug("Unsupported connectionType")
+	if connectionType != entities.ConnectionTypeEmbeddedConnector && connectionType != entities.ConnectionTypeMATLABProxy {
+		logger.Debug("Invalid connectionType")
 		return zeroValue, invalidField("connectionType")
 	}
 
@@ -285,7 +283,7 @@ func (d *SessionDiscoverer) parseSessionDetails(logger entities.Logger, sessionD
 		return zeroValue, invalidField("basePath")
 	}
 
-	conn := embeddedconnector.ConnectionDetails{
+	conn := connectionclient.ConnectionDetails{
 		Host:           host,
 		Port:           port,
 		BasePath:       details.BasePath,

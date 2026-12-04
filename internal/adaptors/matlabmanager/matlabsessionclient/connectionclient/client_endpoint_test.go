@@ -1,16 +1,16 @@
 // Copyright 2026 The MathWorks, Inc.
 
-package embeddedconnector_test
+package connectionclient_test
 
 import (
 	"testing"
 
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestClient_MessageServiceEndpoint_NormalisesBasePath(t *testing.T) {
+func TestJoinEndpointURL_NormalisesBasePath(t *testing.T) {
 	const host = "localhost"
 	const port = "31515"
 
@@ -53,12 +53,7 @@ func TestClient_MessageServiceEndpoint_NormalisesBasePath(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			client := &embeddedconnector.Client{}
-			client.SetHost(host)
-			client.SetPort(port)
-			client.SetBasePath(tc.basePath)
-
-			endpoint, err := client.MessageServiceEndpoint("secure")
+			endpoint, err := connectionclient.JoinEndpointURLForTest(host, port, tc.basePath, "/messageservice/json/secure")
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.expected, endpoint)
@@ -66,13 +61,8 @@ func TestClient_MessageServiceEndpoint_NormalisesBasePath(t *testing.T) {
 	}
 }
 
-func TestClient_MessageServiceEndpoint_Channel(t *testing.T) {
-	client := &embeddedconnector.Client{}
-	client.SetHost("localhost")
-	client.SetPort("31515")
-	client.SetBasePath("/matlab/")
-
-	endpoint, err := client.MessageServiceEndpoint("state")
+func TestJoinEndpointURL_Channel(t *testing.T) {
+	endpoint, err := connectionclient.JoinEndpointURLForTest("localhost", "31515", "/matlab/", "/messageservice/json/state")
 
 	require.NoError(t, err)
 	assert.Equal(t, "https://localhost:31515/matlab/messageservice/json/state", endpoint)

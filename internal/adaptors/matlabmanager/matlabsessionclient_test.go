@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager"
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 	"github.com/matlab/matlab-mcp-server/internal/testutils"
@@ -160,7 +160,7 @@ func TestMATLABSessionClient_SetSessionMetadata_KeepsConnectionDetails(t *testin
 	// Arrange
 	mockClient := &entitiesmocks.MockMATLABSessionClient{}
 	connectedDetails := sessiondiscovery.SessionDetails{
-		ConnectionDetails: embeddedconnector.ConnectionDetails{APIKey: "connected-key"},
+		ConnectionDetails: connectionclient.ConnectionDetails{APIKey: "connected-key"},
 		SessionMetadata: entities.SessionMetadata{
 			Fingerprint: 42,
 		},

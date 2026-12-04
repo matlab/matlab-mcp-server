@@ -8,7 +8,7 @@ import (
 
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/application/config"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/datatypes"
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionstore"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
@@ -34,7 +34,7 @@ type MATLABSessionStore interface {
 }
 
 type MATLABSessionClientFactory interface {
-	New(endpoint embeddedconnector.ConnectionDetails) (entities.MATLABSessionClient, error)
+	New(endpoint connectionclient.ConnectionDetails) (entities.MATLABSessionClient, error)
 }
 
 type SessionSelector interface {

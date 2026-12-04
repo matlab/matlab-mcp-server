@@ -1,6 +1,6 @@
 // Copyright 2026 The MathWorks, Inc.
 
-package mockembeddedconnector
+package mockconnectionclient
 
 import (
 	"net/http"
@@ -17,7 +17,7 @@ func (s *Server) URL() string {
 }
 
 func RequireConnectorRequest(t assert.TestingT, apiKey string, next http.HandlerFunc) http.HandlerFunc {
-	return requireConnectorRequest(t, apiKey, next)
+	return requireConnectorRequest(t, "mwapikey", apiKey, next)
 }
 
 type FailRecorder struct {

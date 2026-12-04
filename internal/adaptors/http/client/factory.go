@@ -45,6 +45,10 @@ func (f *Factory) NewClientForSelfSignedTLSServer(certificatePEM []byte) (HttpCl
 	return &http.Client{
 		Transport: transport,
 		Jar:       jar,
+		// Don't follow redirects: Go would forward the auth header and body to the redirect target.
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
 	}, nil
 }
 

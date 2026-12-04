@@ -1,21 +1,18 @@
 // Copyright 2025-2026 The MathWorks, Inc.
 
-package embeddedconnector_test
+package connectionclient_test
 
 import (
-	"bytes"
 	"context"
 	_ "embed"
 	"encoding/base64"
 	"encoding/json"
-	"io"
-	"net/http"
 	"testing"
 
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 	"github.com/matlab/matlab-mcp-server/internal/testutils"
-	httpclientmocks "github.com/matlab/matlab-mcp-server/mocks/adaptors/http/client"
+	mocks "github.com/matlab/matlab-mcp-server/mocks/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -34,13 +31,12 @@ func TestClient_EvalWithCapture_HappyPath(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	expectedCode := "disp('Hello World')"
 	expectedOutput := "Hello World"
 
-	entries := []embeddedconnector.LiveEditorResponseEntry{
+	entries := []connectionclient.LiveEditorResponseEntry{
 		{
 			Type:     "execute_result",
 			MimeType: []string{"text/plain"},
@@ -49,13 +45,10 @@ func TestClient_EvalWithCapture_HappyPath(t *testing.T) {
 	}
 	responseBody := buildEvalWithCaptureResponse(t, entries)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(func(req *http.Request) bool {
-			payload, ok := parseConnectorRequest(req)
-			if !ok {
-				return false
-			}
-			if len(payload.Messages.FEval) != 1 {
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.MatchedBy(func(body []byte) bool {
+			payload, ok := parseEvalRequestBody(body)
+			if !ok || len(payload.Messages.FEval) != 1 {
 				return false
 			}
 			feval := payload.Messages.FEval[0]
@@ -63,14 +56,10 @@ func TestClient_EvalWithCapture_HappyPath(t *testing.T) {
 				len(feval.Arguments) == 1 &&
 				feval.Arguments[0] == expectedCode
 		})).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.EvalWithCapture(t.Context(), mockLogger, entities.EvalRequest{
@@ -87,13 +76,12 @@ func TestClient_EvalWithCapture_ReturnImages(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	expectedImageData := []byte("image data")
 	expectedImageBase64 := base64.StdEncoding.EncodeToString(expectedImageData)
 
-	entries := []embeddedconnector.LiveEditorResponseEntry{
+	entries := []connectionclient.LiveEditorResponseEntry{
 		{
 			Type:     "execute_result",
 			MimeType: []string{"image/png"},
@@ -102,16 +90,12 @@ func TestClient_EvalWithCapture_ReturnImages(t *testing.T) {
 	}
 	responseBody := buildEvalWithCaptureResponse(t, entries)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.EvalWithCapture(t.Context(), mockLogger, entities.EvalRequest{Code: "plot(1:10)"})
@@ -126,8 +110,7 @@ func TestClient_EvalWithCapture_ReturnStreams(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	ctx := t.Context()
 	evalRequest := entities.EvalRequest{
@@ -135,7 +118,7 @@ func TestClient_EvalWithCapture_ReturnStreams(t *testing.T) {
 	}
 	expectedOutput := "Warning: some warning"
 
-	entries := []embeddedconnector.LiveEditorResponseEntry{
+	entries := []connectionclient.LiveEditorResponseEntry{
 		{
 			Type: "stream",
 			Content: struct {
@@ -149,16 +132,12 @@ func TestClient_EvalWithCapture_ReturnStreams(t *testing.T) {
 	}
 	responseBody := buildEvalWithCaptureResponse(t, entries)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.EvalWithCapture(ctx, mockLogger, evalRequest)
@@ -173,10 +152,9 @@ func TestClient_EvalWithCapture_MultipleStreams_SameName(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	entries := []embeddedconnector.LiveEditorResponseEntry{
+	entries := []connectionclient.LiveEditorResponseEntry{
 		{
 			Type: "stream",
 			Content: struct {
@@ -200,16 +178,12 @@ func TestClient_EvalWithCapture_MultipleStreams_SameName(t *testing.T) {
 	}
 	responseBody := buildEvalWithCaptureResponse(t, entries)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.EvalWithCapture(t.Context(), mockLogger, entities.EvalRequest{Code: "disp('line1'); disp('line2')"})
@@ -224,10 +198,9 @@ func TestClient_EvalWithCapture_MultipleStreams_DifferentNames(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	entries := []embeddedconnector.LiveEditorResponseEntry{
+	entries := []connectionclient.LiveEditorResponseEntry{
 		{
 			Type: "stream",
 			Content: struct {
@@ -261,16 +234,12 @@ func TestClient_EvalWithCapture_MultipleStreams_DifferentNames(t *testing.T) {
 	}
 	responseBody := buildEvalWithCaptureResponse(t, entries)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.EvalWithCapture(t.Context(), mockLogger, entities.EvalRequest{Code: "fprintf('output'); warning('warning message')"})
@@ -285,13 +254,12 @@ func TestClient_EvalWithCapture_MixedStreamsAndResults(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	expectedImageData := []byte("plot_image_data")
 	expectedImageBase64 := base64.StdEncoding.EncodeToString(expectedImageData)
 
-	entries := []embeddedconnector.LiveEditorResponseEntry{
+	entries := []connectionclient.LiveEditorResponseEntry{
 		{
 			Type: "stream",
 			Content: struct {
@@ -325,16 +293,12 @@ func TestClient_EvalWithCapture_MixedStreamsAndResults(t *testing.T) {
 	}
 	responseBody := buildEvalWithCaptureResponse(t, entries)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.EvalWithCapture(t.Context(), mockLogger, entities.EvalRequest{Code: "x = 5; disp('calculating'); y = x * 2; plot(1:y)"})
@@ -349,10 +313,9 @@ func TestClient_EvalWithCapture_StreamsWithInterruptionByExecuteResult(t *testin
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	entries := []embeddedconnector.LiveEditorResponseEntry{
+	entries := []connectionclient.LiveEditorResponseEntry{
 		{
 			Type: "stream",
 			Content: struct {
@@ -391,16 +354,12 @@ func TestClient_EvalWithCapture_StreamsWithInterruptionByExecuteResult(t *testin
 	}
 	responseBody := buildEvalWithCaptureResponse(t, entries)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.EvalWithCapture(t.Context(), mockLogger, entities.EvalRequest{Code: "warning('first'); x = 1; warning('second')"})
@@ -415,16 +374,14 @@ func TestClient_EvalWithCapture_MATLABError(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	ctx := t.Context()
 	evalRequest := entities.EvalRequest{
 		Code: "disp('before'); undefinedFnXyz()",
 	}
-	expectedError := embeddedconnector.MATLABExceptionsError{
+	expectedError := connectionclient.MATLABExceptionsError{
 		ConsoleOutput: "before\n",
-		Exceptions: []embeddedconnector.MATLABException{
+		Exceptions: []connectionclient.MATLABException{
 			{
 				Identifier: "MATLAB:UndefinedFunction",
 				Message:    "Unrecognized function or variable 'undefinedFnXyz'.",
@@ -433,22 +390,18 @@ func TestClient_EvalWithCapture_MATLABError(t *testing.T) {
 	}
 	responseBody := buildEvalWithCaptureResponseFromJSON(t, matlabErrorJSON)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
-	response, err := client.EvalWithCapture(ctx, mockLogger, evalRequest)
+	response, err := client.EvalWithCapture(t.Context(), mockLogger, evalRequest)
 
 	// Assert
-	var matlabError embeddedconnector.MATLABExceptionsError
+	var matlabError connectionclient.MATLABExceptionsError
 	require.ErrorAs(t, err, &matlabError)
 	require.Equal(t, expectedError, matlabError)
 	assert.Empty(t, response)
@@ -458,16 +411,14 @@ func TestClient_EvalWithCapture_MATLABError_AfterWarning(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	ctx := t.Context()
 	evalRequest := entities.EvalRequest{
 		Code: "warning('careful'); error('boom')",
 	}
-	expectedError := embeddedconnector.MATLABExceptionsError{
+	expectedError := connectionclient.MATLABExceptionsError{
 		ConsoleOutput: "Warning: careful",
-		Exceptions: []embeddedconnector.MATLABException{
+		Exceptions: []connectionclient.MATLABException{
 			{
 				Message: "boom",
 			},
@@ -475,22 +426,18 @@ func TestClient_EvalWithCapture_MATLABError_AfterWarning(t *testing.T) {
 	}
 	responseBody := buildEvalWithCaptureResponseFromJSON(t, matlabErrorAfterWarningJSON)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
-	response, err := client.EvalWithCapture(ctx, mockLogger, evalRequest)
+	response, err := client.EvalWithCapture(t.Context(), mockLogger, evalRequest)
 
 	// Assert
-	var matlabError embeddedconnector.MATLABExceptionsError
+	var matlabError connectionclient.MATLABExceptionsError
 	require.ErrorAs(t, err, &matlabError)
 	require.Equal(t, expectedError, matlabError)
 	assert.Empty(t, response)
@@ -500,15 +447,13 @@ func TestClient_EvalWithCapture_MultipleMATLABErrors(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	ctx := t.Context()
 	evalRequest := entities.EvalRequest{
 		Code: "runAll()",
 	}
-	expectedError := embeddedconnector.MATLABExceptionsError{
-		Exceptions: []embeddedconnector.MATLABException{
+	expectedError := connectionclient.MATLABExceptionsError{
+		Exceptions: []connectionclient.MATLABException{
 			{
 				Identifier: "first:id",
 				Message:    "first failure",
@@ -521,41 +466,35 @@ func TestClient_EvalWithCapture_MultipleMATLABErrors(t *testing.T) {
 	}
 	responseBody := buildEvalWithCaptureResponseFromJSON(t, multipleMATLABErrorsJSON)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
-	response, err := client.EvalWithCapture(ctx, mockLogger, evalRequest)
+	response, err := client.EvalWithCapture(t.Context(), mockLogger, evalRequest)
 
 	// Assert
-	var matlabError embeddedconnector.MATLABExceptionsError
+	var matlabError connectionclient.MATLABExceptionsError
 	require.ErrorAs(t, err, &matlabError)
 	require.Equal(t, expectedError, matlabError)
 	assert.Empty(t, response)
 }
 
-func TestClient_EvalWithCapture_DoErrors(t *testing.T) {
+func TestClient_EvalWithCapture_SendError(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
 		Return(nil, assert.AnError).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	ctx := t.Context()
 	evalRequest := entities.EvalRequest{
@@ -574,8 +513,7 @@ func TestClient_EvalWithCapture_ContextPropagation(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	type contextKeyType string
 	const contextKey contextKeyType = "uniqueKey"
@@ -584,15 +522,14 @@ func TestClient_EvalWithCapture_ContextPropagation(t *testing.T) {
 	expectedContext := context.WithValue(t.Context(), contextKey, contextKeyValue)
 	expectedError := assert.AnError
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(func(request *http.Request) bool {
-			return request.Context().Value(contextKey) == contextKeyValue
-		})).
-		Return(nil, assert.AnError).
+	mockSender.EXPECT().
+		Send(mock.MatchedBy(func(ctx context.Context) bool {
+			return ctx.Value(contextKey) == contextKeyValue
+		}), mock.Anything, mock.Anything).
+		Return(nil, expectedError).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	evalRequest := entities.EvalRequest{
 		Code: "ver",

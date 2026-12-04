@@ -3,8 +3,10 @@
 package matlabsessionclient
 
 import (
+	"fmt"
+
 	httpclient "github.com/matlab/matlab-mcp-server/internal/adaptors/http/client"
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 )
 
@@ -24,6 +26,13 @@ func NewFactory(
 	}
 }
 
-func (f *Factory) New(endpoint embeddedconnector.ConnectionDetails) (entities.MATLABSessionClient, error) {
-	return embeddedconnector.NewClient(endpoint, f.httpClientFactory)
+func (f *Factory) New(endpoint connectionclient.ConnectionDetails) (entities.MATLABSessionClient, error) {
+	switch endpoint.ConnectionType {
+	case entities.ConnectionTypeMATLABProxy:
+		return connectionclient.NewForProxy(endpoint, f.httpClientFactory)
+	case "", entities.ConnectionTypeEmbeddedConnector:
+		return connectionclient.NewForEmbeddedConnector(endpoint, f.httpClientFactory)
+	default:
+		return nil, fmt.Errorf("unsupported connection type %q", endpoint.ConnectionType)
+	}
 }

@@ -22,6 +22,7 @@ type Config struct {
 	Mode     string `json:"mode"`
 	ExitCode *int   `json:"exitCode,omitempty"`
 	DelayMs  *int   `json:"delayMs,omitempty"`
+	BasePath string `json:"basePath,omitempty"`
 }
 
 func (c Config) ToEnvValue() (string, error) {

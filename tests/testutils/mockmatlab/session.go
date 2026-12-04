@@ -6,12 +6,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"time"
 
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/time/retry"
 	"github.com/matlab/matlab-mcp-server/tests/testutils/mockmatlab/mockruntime"
 	"github.com/matlab/matlab-mcp-server/tests/testutils/sessiondetails"
@@ -56,8 +57,9 @@ type Session struct {
 	cmd               *exec.Cmd
 	SessionDir        string
 	APIKey            string
+	basePath          string
 	eventLogDir       string
-	connectionDetails embeddedconnector.ConnectionDetails
+	connectionDetails connectionclient.ConnectionDetails
 }
 
 func StartSession(ctx context.Context, installation *Installation, cfg Config) (*Session, error) {
@@ -96,39 +98,41 @@ func StartSession(ctx context.Context, installation *Installation, cfg Config) (
 		cmd:         cmd,
 		SessionDir:  sessionDir,
 		APIKey:      apiKey,
+		basePath:    cfg.BasePath,
 		eventLogDir: eventLogDir,
 	}, nil
 }
 
-func (s *Session) WaitForReady(ctx context.Context) (embeddedconnector.ConnectionDetails, error) {
+func (s *Session) WaitForReady(ctx context.Context) (connectionclient.ConnectionDetails, error) {
 	portPath := filepath.Join(s.SessionDir, securePortFile)
 	certPath := filepath.Join(s.SessionDir, certificateFile)
 
 	ctx, cancel := context.WithTimeout(ctx, defaultReadyTimeout)
 	defer cancel()
 
-	details, err := retry.Retry(ctx, func() (embeddedconnector.ConnectionDetails, bool, error) {
+	details, err := retry.Retry(ctx, func() (connectionclient.ConnectionDetails, bool, error) {
 		port, readErr := readNonEmptyFile(portPath)
 		if readErr != nil {
-			return embeddedconnector.ConnectionDetails{}, false, nil
+			return connectionclient.ConnectionDetails{}, false, nil
 		}
 		certPEM, readErr := readNonEmptyFile(certPath)
 		if readErr != nil {
-			return embeddedconnector.ConnectionDetails{}, false, nil
+			return connectionclient.ConnectionDetails{}, false, nil
 		}
-		return embeddedconnector.ConnectionDetails{
+		return connectionclient.ConnectionDetails{
 			Host:           "localhost",
 			Port:           string(port),
+			BasePath:       s.basePath,
 			APIKey:         s.APIKey,
 			CertificatePEM: certPEM,
 		}, true, nil
 	}, retry.NewLinearRetryStrategy(defaultReadyPoll))
 
 	if err != nil {
-		return embeddedconnector.ConnectionDetails{}, fmt.Errorf("timeout waiting for mock MATLAB to become ready")
+		return connectionclient.ConnectionDetails{}, fmt.Errorf("timeout waiting for mock MATLAB to become ready")
 	}
 	if err := sessiondetails.EnsureCertificateSecure(certPath); err != nil {
-		return embeddedconnector.ConnectionDetails{}, fmt.Errorf("failed to secure mock MATLAB certificate: %w", err)
+		return connectionclient.ConnectionDetails{}, fmt.Errorf("failed to secure mock MATLAB certificate: %w", err)
 	}
 
 	s.connectionDetails = details
@@ -139,11 +143,12 @@ func (s *Session) WaitForReady(ctx context.Context) (embeddedconnector.Connectio
 // --matlab-session-connection-details. The certificate field is the file path
 // to the PEM cert in the session directory.
 func (s *Session) ToSessionDetailsJSON() (string, error) {
-	return sessiondetails.MarshalJSON(
+	return sessiondetails.MarshalJSONWithFields(
 		s.connectionDetails.Port,
 		s.CertificatePath(),
 		s.APIKey,
 		s.cmd.Process.Pid,
+		s.sessionFileFields(nil),
 	)
 }
 
@@ -168,12 +173,21 @@ func (s *Session) ShareMATLABSessionIn(sessionDir, fileName string, fields map[s
 		s.CertificatePath(),
 		s.APIKey,
 		s.cmd.Process.Pid,
-		fields,
+		s.sessionFileFields(fields),
 	)
 	if err != nil {
 		return "", err
 	}
 	return sessiondetails.PublishTo(sessionDir, fileName, detailsJSON)
+}
+
+func (s *Session) sessionFileFields(fields map[string]any) map[string]any {
+	if s.basePath == "" {
+		return fields
+	}
+	merged := map[string]any{"basePath": s.basePath}
+	maps.Copy(merged, fields)
+	return merged
 }
 
 // ReceivedEvents reads all events recorded by this mock MATLAB session.

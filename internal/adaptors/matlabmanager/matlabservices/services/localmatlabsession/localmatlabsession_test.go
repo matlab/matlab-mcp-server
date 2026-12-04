@@ -9,7 +9,7 @@ import (
 
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/datatypes"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/localmatlabsession"
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/testutils"
 	mocks "github.com/matlab/matlab-mcp-server/mocks/adaptors/matlabmanager/matlabservices/services/localmatlabsession"
 	directorymocks "github.com/matlab/matlab-mcp-server/mocks/adaptors/matlabmanager/matlabservices/services/localmatlabsession/directory"
@@ -324,7 +324,7 @@ func TestStarter_StartLocalMATLABSession_DirectoryFactoryNewError(t *testing.T) 
 	// Assert
 	require.ErrorIs(t, err, expectedError)
 	assert.Nil(t, cleanup)
-	assert.Equal(t, embeddedconnector.ConnectionDetails{}, connectionDetails)
+	assert.Equal(t, connectionclient.ConnectionDetails{}, connectionDetails)
 }
 
 func TestStarter_StartLocalMATLABSession_MATLABProcessLauncherError(t *testing.T) {
@@ -423,7 +423,7 @@ func TestStarter_StartLocalMATLABSession_MATLABProcessLauncherError(t *testing.T
 	// Assert
 	require.ErrorIs(t, startErr, expectedError)
 	assert.Nil(t, cleanup)
-	assert.Equal(t, embeddedconnector.ConnectionDetails{}, connectionDetails)
+	assert.Equal(t, connectionclient.ConnectionDetails{}, connectionDetails)
 }
 
 func TestStarter_StartLocalMATLABSession_RegisterProcessPIDWithWatchdogError(t *testing.T) {
@@ -655,7 +655,7 @@ func TestStarter_StartLocalMATLABSession_GetEmbeddedConnectorDetailsError(t *tes
 	// Assert
 	require.ErrorIs(t, err, expectedError)
 	assert.Nil(t, cleanup)
-	assert.Equal(t, embeddedconnector.ConnectionDetails{}, connectionDetails)
+	assert.Equal(t, connectionclient.ConnectionDetails{}, connectionDetails)
 	assert.True(t, processCleanupCalled, "process cleanup should be called on error")
 }
 
@@ -879,5 +879,5 @@ func TestStarter_StartLocalMATLABSession_GetEmbeddedConnectorDetailsError_WithNi
 	// Assert
 	require.ErrorIs(t, err, expectedError)
 	assert.Nil(t, cleanup)
-	assert.Equal(t, embeddedconnector.ConnectionDetails{}, connectionDetails)
+	assert.Equal(t, connectionclient.ConnectionDetails{}, connectionDetails)
 }

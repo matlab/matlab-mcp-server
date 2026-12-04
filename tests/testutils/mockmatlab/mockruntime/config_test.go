@@ -115,3 +115,28 @@ func TestLoadConfigFromEnv_EmptyMode_DefaultsToHappyMode(t *testing.T) {
 	require.NotNil(t, cfg.DelayMs)
 	assert.Equal(t, 250, *cfg.DelayMs)
 }
+
+func TestLoadConfigFromEnv_BasePath_IsRead(t *testing.T) {
+	// Arrange
+	expectedBasePath := "/user/test/session-1/"
+	configJSON, err := mockruntime.Config{Mode: mockruntime.ModeHappy, BasePath: expectedBasePath}.ToEnvValue()
+	require.NoError(t, err)
+
+	env := mocks.NewMockEnvironment(t)
+	env.EXPECT().Getenv(mockruntime.EnvMockMATLABConfig).Return(configJSON)
+	fileSystem := mocks.NewMockFileSystem(t)
+	tlsProvider := mocks.NewMockTLSMaterialProvider(t)
+
+	runtime := mockruntime.NewRuntime(
+		env,
+		fileSystem,
+		tlsProvider,
+	)
+
+	// Act
+	cfg, err := runtime.LoadConfigFromEnv()
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, expectedBasePath, cfg.BasePath)
+}

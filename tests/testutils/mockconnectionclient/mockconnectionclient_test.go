@@ -1,6 +1,6 @@
 // Copyright 2026 The MathWorks, Inc.
 
-package mockembeddedconnector_test
+package mockconnectionclient_test
 
 import (
 	"bytes"
@@ -9,15 +9,15 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
-	"github.com/matlab/matlab-mcp-server/tests/testutils/mockembeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
+	"github.com/matlab/matlab-mcp-server/tests/testutils/mockconnectionclient"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestNew_NilEvalHandler_Returns404OnEvalPath(t *testing.T) {
 	// Arrange
-	server := mockembeddedconnector.New(t, nil, nil)
+	server := mockconnectionclient.New(t, nil, nil)
 	defer server.Stop()
 
 	// Act
@@ -31,7 +31,7 @@ func TestNew_NilEvalHandler_Returns404OnEvalPath(t *testing.T) {
 
 func TestNew_NilStateHandler_Returns404OnStatePath(t *testing.T) {
 	// Arrange
-	server := mockembeddedconnector.New(t, nil, nil)
+	server := mockconnectionclient.New(t, nil, nil)
 	defer server.Stop()
 
 	// Act
@@ -48,7 +48,7 @@ func TestNew_UnsupportedPath_Returns404(t *testing.T) {
 	evalHandler := func(w http.ResponseWriter, r *http.Request) {}
 	stateHandler := func(w http.ResponseWriter, r *http.Request) {}
 
-	server := mockembeddedconnector.New(t, evalHandler, stateHandler)
+	server := mockconnectionclient.New(t, evalHandler, stateHandler)
 	defer server.Stop()
 
 	// Act
@@ -65,7 +65,7 @@ func TestNew_BothHandlersRegistered_RoutesToEvalHandler(t *testing.T) {
 	evalCalled := false
 	stateCalled := false
 
-	server := mockembeddedconnector.New(t,
+	server := mockconnectionclient.New(t,
 		func(w http.ResponseWriter, r *http.Request) {
 			evalCalled = true
 		},
@@ -96,7 +96,7 @@ func TestNew_BothHandlersRegistered_RoutesToStateHandler(t *testing.T) {
 	evalCalled := false
 	stateCalled := false
 
-	server := mockembeddedconnector.New(t,
+	server := mockconnectionclient.New(t,
 		func(w http.ResponseWriter, r *http.Request) {
 			evalCalled = true
 		},
@@ -124,9 +124,9 @@ func TestNew_BothHandlersRegistered_RoutesToStateHandler(t *testing.T) {
 
 func TestRespondWithJSON_SetsContentTypeAndEncodesPayload(t *testing.T) {
 	// Arrange
-	expectedPayload := embeddedconnector.ConnectorPayload{
-		Messages: embeddedconnector.ConnectorMessage{
-			EvalResponse: []embeddedconnector.EvalResponseMessage{
+	expectedPayload := connectionclient.ConnectorPayload{
+		Messages: connectionclient.ConnectorMessage{
+			EvalResponse: []connectionclient.EvalResponseMessage{
 				{
 					IsError:     false,
 					ResponseStr: "hello",
@@ -138,7 +138,7 @@ func TestRespondWithJSON_SetsContentTypeAndEncodesPayload(t *testing.T) {
 	recorder := httptest.NewRecorder()
 
 	// Act
-	mockembeddedconnector.RespondWithJSON(t, recorder, expectedPayload)
+	mockconnectionclient.RespondWithJSON(t, recorder, expectedPayload)
 
 	// Assert
 	result := recorder.Result()
@@ -146,15 +146,15 @@ func TestRespondWithJSON_SetsContentTypeAndEncodesPayload(t *testing.T) {
 
 	assert.Equal(t, "application/json", result.Header.Get("Content-Type"))
 
-	var actual embeddedconnector.ConnectorPayload
+	var actual connectionclient.ConnectorPayload
 	require.NoError(t, json.NewDecoder(result.Body).Decode(&actual))
 	assert.Equal(t, expectedPayload, actual)
 }
 
 func TestRequireConnectorRequest_WrongMethod_FailsTest(t *testing.T) {
 	// Arrange
-	recorder := &mockembeddedconnector.FailRecorder{}
-	handler := mockembeddedconnector.RequireConnectorRequest(recorder, "test-key",
+	recorder := &mockconnectionclient.FailRecorder{}
+	handler := mockconnectionclient.RequireConnectorRequest(recorder, "test-key",
 		func(w http.ResponseWriter, r *http.Request) {},
 	)
 
@@ -172,8 +172,8 @@ func TestRequireConnectorRequest_WrongMethod_FailsTest(t *testing.T) {
 
 func TestRequireConnectorRequest_MissingContentType_FailsTest(t *testing.T) {
 	// Arrange
-	recorder := &mockembeddedconnector.FailRecorder{}
-	handler := mockembeddedconnector.RequireConnectorRequest(recorder, "test-key",
+	recorder := &mockconnectionclient.FailRecorder{}
+	handler := mockconnectionclient.RequireConnectorRequest(recorder, "test-key",
 		func(w http.ResponseWriter, r *http.Request) {},
 	)
 
@@ -190,8 +190,8 @@ func TestRequireConnectorRequest_MissingContentType_FailsTest(t *testing.T) {
 
 func TestRequireConnectorRequest_WrongContentType_FailsTest(t *testing.T) {
 	// Arrange
-	recorder := &mockembeddedconnector.FailRecorder{}
-	handler := mockembeddedconnector.RequireConnectorRequest(recorder, "test-key",
+	recorder := &mockconnectionclient.FailRecorder{}
+	handler := mockconnectionclient.RequireConnectorRequest(recorder, "test-key",
 		func(w http.ResponseWriter, r *http.Request) {},
 	)
 
@@ -207,10 +207,10 @@ func TestRequireConnectorRequest_WrongContentType_FailsTest(t *testing.T) {
 	assert.True(t, recorder.DidFail)
 }
 
-func TestRequireConnectorRequest_MissingAPIKey_FailsTest(t *testing.T) {
+func TestRequireConnectorRequest_MissingAPIKey_ReturnsUnauthorized(t *testing.T) {
 	// Arrange
-	recorder := &mockembeddedconnector.FailRecorder{}
-	handler := mockembeddedconnector.RequireConnectorRequest(recorder, "test-key",
+	recorder := &mockconnectionclient.FailRecorder{}
+	handler := mockconnectionclient.RequireConnectorRequest(recorder, "test-key",
 		func(w http.ResponseWriter, r *http.Request) {},
 	)
 
@@ -222,13 +222,14 @@ func TestRequireConnectorRequest_MissingAPIKey_FailsTest(t *testing.T) {
 	handler.ServeHTTP(resp, req)
 
 	// Assert
-	assert.True(t, recorder.DidFail)
+	assert.Equal(t, http.StatusUnauthorized, resp.Code)
+	assert.False(t, recorder.DidFail)
 }
 
-func TestRequireConnectorRequest_WrongAPIKey_FailsTest(t *testing.T) {
+func TestRequireConnectorRequest_WrongAPIKey_ReturnsUnauthorized(t *testing.T) {
 	// Arrange
-	recorder := &mockembeddedconnector.FailRecorder{}
-	handler := mockembeddedconnector.RequireConnectorRequest(recorder, "test-key",
+	recorder := &mockconnectionclient.FailRecorder{}
+	handler := mockconnectionclient.RequireConnectorRequest(recorder, "test-key",
 		func(w http.ResponseWriter, r *http.Request) {},
 	)
 
@@ -241,14 +242,15 @@ func TestRequireConnectorRequest_WrongAPIKey_FailsTest(t *testing.T) {
 	handler.ServeHTTP(resp, req)
 
 	// Assert
-	assert.True(t, recorder.DidFail)
+	assert.Equal(t, http.StatusUnauthorized, resp.Code)
+	assert.False(t, recorder.DidFail)
 }
 
 func TestReadConnectorRequest_DeserializesBody(t *testing.T) {
 	// Arrange
-	expectedPayload := embeddedconnector.ConnectorPayload{
-		Messages: embeddedconnector.ConnectorMessage{
-			Eval: []embeddedconnector.EvalMessage{
+	expectedPayload := connectionclient.ConnectorPayload{
+		Messages: connectionclient.ConnectorMessage{
+			Eval: []connectionclient.EvalMessage{
 				{Code: "disp('test')"},
 			},
 		},
@@ -261,8 +263,42 @@ func TestReadConnectorRequest_DeserializesBody(t *testing.T) {
 	request.Header.Set("Content-Type", "application/json")
 
 	// Act
-	actual := mockembeddedconnector.ReadConnectorRequest(t, request)
+	actual := mockconnectionclient.ReadConnectorRequest(t, request)
 
 	// Assert
 	assert.Equal(t, expectedPayload, actual)
+}
+
+func TestNewAtBasePath_RoutesUnderBasePathOnly(t *testing.T) {
+	// Arrange
+	evalCalls := 0
+	server := mockconnectionclient.NewAtBasePath(t, "/matlab/", func(w http.ResponseWriter, r *http.Request) {
+		evalCalls++
+	}, nil)
+	defer server.Stop()
+
+	// Act
+	prefixed := postWithAPIKey(t, server, "/matlab/messageservice/json/secure")
+	unprefixed := postWithAPIKey(t, server, "/messageservice/json/secure")
+
+	// Assert
+	assert.Equal(t, http.StatusOK, prefixed)
+	assert.Equal(t, http.StatusNotFound, unprefixed)
+	assert.Equal(t, 1, evalCalls)
+	assert.Equal(t, "/matlab/", server.ConnectionDetails().BasePath)
+}
+
+func postWithAPIKey(t *testing.T, server *mockconnectionclient.Server, path string) int {
+	t.Helper()
+
+	request, err := http.NewRequest(http.MethodPost, server.URL()+path, bytes.NewReader([]byte("{}")))
+	require.NoError(t, err)
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("mwapikey", server.ConnectionDetails().APIKey)
+
+	response, err := server.HTTPClient().Do(request)
+	require.NoError(t, err)
+	require.NoError(t, response.Body.Close())
+
+	return response.StatusCode
 }

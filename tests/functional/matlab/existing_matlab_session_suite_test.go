@@ -49,9 +49,14 @@ func (s *ExistingMATLABSessionTestSuite) createSession(extraArgs ...string) *mcp
 
 func (s *ExistingMATLABSessionTestSuite) startMockMATLAB() *mockmatlab.Session {
 	s.T().Helper()
+	return s.startMockMATLABWithConfig(mockmatlab.HappyConfig())
+}
+
+func (s *ExistingMATLABSessionTestSuite) startMockMATLABWithConfig(cfg mockmatlab.Config) *mockmatlab.Session {
+	s.T().Helper()
 	ctx := s.T().Context()
 
-	matlabSession, err := mockmatlab.StartSession(ctx, s.installation, mockmatlab.HappyConfig())
+	matlabSession, err := mockmatlab.StartSession(ctx, s.installation, cfg)
 	s.Require().NoError(err, "should start mock MATLAB")
 	s.T().Cleanup(func() { _ = matlabSession.Stop() })
 

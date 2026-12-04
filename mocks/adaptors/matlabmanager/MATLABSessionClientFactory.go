@@ -5,7 +5,7 @@
 package mocks
 
 import (
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -38,7 +38,7 @@ func (_m *MockMATLABSessionClientFactory) EXPECT() *MockMATLABSessionClientFacto
 }
 
 // New provides a mock function for the type MockMATLABSessionClientFactory
-func (_mock *MockMATLABSessionClientFactory) New(endpoint embeddedconnector.ConnectionDetails) (entities.MATLABSessionClient, error) {
+func (_mock *MockMATLABSessionClientFactory) New(endpoint connectionclient.ConnectionDetails) (entities.MATLABSessionClient, error) {
 	ret := _mock.Called(endpoint)
 
 	if len(ret) == 0 {
@@ -47,17 +47,17 @@ func (_mock *MockMATLABSessionClientFactory) New(endpoint embeddedconnector.Conn
 
 	var r0 entities.MATLABSessionClient
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(embeddedconnector.ConnectionDetails) (entities.MATLABSessionClient, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(connectionclient.ConnectionDetails) (entities.MATLABSessionClient, error)); ok {
 		return returnFunc(endpoint)
 	}
-	if returnFunc, ok := ret.Get(0).(func(embeddedconnector.ConnectionDetails) entities.MATLABSessionClient); ok {
+	if returnFunc, ok := ret.Get(0).(func(connectionclient.ConnectionDetails) entities.MATLABSessionClient); ok {
 		r0 = returnFunc(endpoint)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(entities.MATLABSessionClient)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(embeddedconnector.ConnectionDetails) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(connectionclient.ConnectionDetails) error); ok {
 		r1 = returnFunc(endpoint)
 	} else {
 		r1 = ret.Error(1)
@@ -71,16 +71,16 @@ type MockMATLABSessionClientFactory_New_Call struct {
 }
 
 // New is a helper method to define mock.On call
-//   - endpoint embeddedconnector.ConnectionDetails
+//   - endpoint connectionclient.ConnectionDetails
 func (_e *MockMATLABSessionClientFactory_Expecter) New(endpoint interface{}) *MockMATLABSessionClientFactory_New_Call {
 	return &MockMATLABSessionClientFactory_New_Call{Call: _e.mock.On("New", endpoint)}
 }
 
-func (_c *MockMATLABSessionClientFactory_New_Call) Run(run func(endpoint embeddedconnector.ConnectionDetails)) *MockMATLABSessionClientFactory_New_Call {
+func (_c *MockMATLABSessionClientFactory_New_Call) Run(run func(endpoint connectionclient.ConnectionDetails)) *MockMATLABSessionClientFactory_New_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 embeddedconnector.ConnectionDetails
+		var arg0 connectionclient.ConnectionDetails
 		if args[0] != nil {
-			arg0 = args[0].(embeddedconnector.ConnectionDetails)
+			arg0 = args[0].(connectionclient.ConnectionDetails)
 		}
 		run(
 			arg0,
@@ -94,7 +94,7 @@ func (_c *MockMATLABSessionClientFactory_New_Call) Return(mATLABSessionClient en
 	return _c
 }
 
-func (_c *MockMATLABSessionClientFactory_New_Call) RunAndReturn(run func(endpoint embeddedconnector.ConnectionDetails) (entities.MATLABSessionClient, error)) *MockMATLABSessionClientFactory_New_Call {
+func (_c *MockMATLABSessionClientFactory_New_Call) RunAndReturn(run func(endpoint connectionclient.ConnectionDetails) (entities.MATLABSessionClient, error)) *MockMATLABSessionClientFactory_New_Call {
 	_c.Call.Return(run)
 	return _c
 }

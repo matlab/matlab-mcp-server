@@ -3,14 +3,14 @@
 package sessiondiscovery
 
 import (
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 )
 
 // Pure data: identity and connection details for one session, with no watcher. Produced by
 // discovery and by the watcher's re-parse.
 type SessionDetails struct {
-	embeddedconnector.ConnectionDetails
+	connectionclient.ConnectionDetails
 	entities.SessionMetadata
 
 	// filePath is the path to the session file on disk. It is unexported because

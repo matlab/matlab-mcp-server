@@ -1,19 +1,16 @@
 // Copyright 2025-2026 The MathWorks, Inc.
 
-package embeddedconnector_test
+package connectionclient_test
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"io"
-	"net/http"
 	"testing"
 
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 	"github.com/matlab/matlab-mcp-server/internal/testutils"
-	httpclientmocks "github.com/matlab/matlab-mcp-server/mocks/adaptors/http/client"
+	mocks "github.com/matlab/matlab-mcp-server/mocks/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -23,17 +20,16 @@ func TestClient_FEval_HappyPath(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	expectedFunction := "size"
 	expectedArguments := []string{"a"}
 	expectedNumOutputs := 2
 	expectedResults := []interface{}{"result1", "result2"}
 
-	responsePayload := embeddedconnector.ConnectorPayload{
-		Messages: embeddedconnector.ConnectorMessage{
-			FevalResponse: []embeddedconnector.FevalResponseMessage{
+	responsePayload := connectionclient.ConnectorPayload{
+		Messages: connectionclient.ConnectorMessage{
+			FevalResponse: []connectionclient.FevalResponseMessage{
 				{
 					IsError: false,
 					Results: expectedResults,
@@ -43,13 +39,10 @@ func TestClient_FEval_HappyPath(t *testing.T) {
 	}
 	responseBody, _ := json.Marshal(responsePayload)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(func(req *http.Request) bool {
-			payload, ok := parseConnectorRequest(req)
-			if !ok {
-				return false
-			}
-			if len(payload.Messages.FEval) != 1 {
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.MatchedBy(func(body []byte) bool {
+			payload, ok := parseEvalRequestBody(body)
+			if !ok || len(payload.Messages.FEval) != 1 {
 				return false
 			}
 			feval := payload.Messages.FEval[0]
@@ -57,14 +50,10 @@ func TestClient_FEval_HappyPath(t *testing.T) {
 				len(feval.Arguments) == len(expectedArguments) &&
 				feval.Nargout == expectedNumOutputs
 		})).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.FEval(t.Context(), mockLogger, entities.FEvalRequest{
@@ -82,17 +71,16 @@ func TestClient_FEval_MultipleOutputs(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	expectedFunction := "size"
 	expectedArguments := []string{"a"}
 	expectedNumOutputs := 2
 	expectedResults := []interface{}{"2", "3"}
 
-	responsePayload := embeddedconnector.ConnectorPayload{
-		Messages: embeddedconnector.ConnectorMessage{
-			FevalResponse: []embeddedconnector.FevalResponseMessage{
+	responsePayload := connectionclient.ConnectorPayload{
+		Messages: connectionclient.ConnectorMessage{
+			FevalResponse: []connectionclient.FevalResponseMessage{
 				{
 					IsError: false,
 					Results: expectedResults,
@@ -102,13 +90,10 @@ func TestClient_FEval_MultipleOutputs(t *testing.T) {
 	}
 	responseBody, _ := json.Marshal(responsePayload)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(func(req *http.Request) bool {
-			payload, ok := parseConnectorRequest(req)
-			if !ok {
-				return false
-			}
-			if len(payload.Messages.FEval) != 1 {
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.MatchedBy(func(body []byte) bool {
+			payload, ok := parseEvalRequestBody(body)
+			if !ok || len(payload.Messages.FEval) != 1 {
 				return false
 			}
 			feval := payload.Messages.FEval[0]
@@ -116,14 +101,10 @@ func TestClient_FEval_MultipleOutputs(t *testing.T) {
 				len(feval.Arguments) == len(expectedArguments) &&
 				feval.Nargout == expectedNumOutputs
 		})).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.FEval(t.Context(), mockLogger, entities.FEvalRequest{
@@ -141,16 +122,15 @@ func TestClient_FEval_NoArguments(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	expectedFunction := "rand"
 	expectedNumOutputs := 1
 	expectedResults := []interface{}{"0.8147"}
 
-	responsePayload := embeddedconnector.ConnectorPayload{
-		Messages: embeddedconnector.ConnectorMessage{
-			FevalResponse: []embeddedconnector.FevalResponseMessage{
+	responsePayload := connectionclient.ConnectorPayload{
+		Messages: connectionclient.ConnectorMessage{
+			FevalResponse: []connectionclient.FevalResponseMessage{
 				{
 					IsError: false,
 					Results: expectedResults,
@@ -160,13 +140,10 @@ func TestClient_FEval_NoArguments(t *testing.T) {
 	}
 	responseBody, _ := json.Marshal(responsePayload)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(func(req *http.Request) bool {
-			payload, ok := parseConnectorRequest(req)
-			if !ok {
-				return false
-			}
-			if len(payload.Messages.FEval) != 1 {
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.MatchedBy(func(body []byte) bool {
+			payload, ok := parseEvalRequestBody(body)
+			if !ok || len(payload.Messages.FEval) != 1 {
 				return false
 			}
 			feval := payload.Messages.FEval[0]
@@ -174,14 +151,10 @@ func TestClient_FEval_NoArguments(t *testing.T) {
 				len(feval.Arguments) == 0 &&
 				feval.Nargout == expectedNumOutputs
 		})).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.FEval(t.Context(), mockLogger, entities.FEvalRequest{
@@ -195,49 +168,20 @@ func TestClient_FEval_NoArguments(t *testing.T) {
 	assert.Equal(t, expectedResults, response.Outputs)
 }
 
-func TestClient_FEval_HTTPError(t *testing.T) {
-	// Arrange
-	mockLogger := testutils.NewInspectableLogger()
-
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
-
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusInternalServerError,
-			Status:     "500 Internal Server Error",
-			Body:       io.NopCloser(bytes.NewReader([]byte{})),
-		}, nil).
-		Once()
-
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
-
-	// Act
-	response, err := client.FEval(t.Context(), mockLogger, entities.FEvalRequest{Function: "sum"})
-
-	// Assert
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "500")
-	assert.Empty(t, response)
-}
-
 func TestClient_FEval_MATLABError(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	expectedErrorMessage := "Undefined function 'invalid_function'"
 
-	faultMessage := embeddedconnector.Fault{Message: expectedErrorMessage}
+	faultMessage := connectionclient.Fault{Message: expectedErrorMessage}
 	faultBytes, _ := json.Marshal(faultMessage)
 
-	responsePayload := embeddedconnector.ConnectorPayload{
-		Messages: embeddedconnector.ConnectorMessage{
-			FevalResponse: []embeddedconnector.FevalResponseMessage{
+	responsePayload := connectionclient.ConnectorPayload{
+		Messages: connectionclient.ConnectorMessage{
+			FevalResponse: []connectionclient.FevalResponseMessage{
 				{
 					IsError:       true,
 					MessageFaults: []json.RawMessage{faultBytes},
@@ -247,16 +191,12 @@ func TestClient_FEval_MATLABError(t *testing.T) {
 	}
 	responseBody, _ := json.Marshal(responsePayload)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.FEval(t.Context(), mockLogger, entities.FEvalRequest{Function: "invalid_function"})
@@ -271,18 +211,17 @@ func TestClient_FEval_MATLABErrorWithMultipleFaults(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	expectedErrorMessage1 := "First error message"
 	expectedErrorMessage2 := "Second error message"
 
-	fault1Bytes, _ := json.Marshal(embeddedconnector.Fault{Message: expectedErrorMessage1})
-	fault2Bytes, _ := json.Marshal(embeddedconnector.Fault{Message: expectedErrorMessage2})
+	fault1Bytes, _ := json.Marshal(connectionclient.Fault{Message: expectedErrorMessage1})
+	fault2Bytes, _ := json.Marshal(connectionclient.Fault{Message: expectedErrorMessage2})
 
-	responsePayload := embeddedconnector.ConnectorPayload{
-		Messages: embeddedconnector.ConnectorMessage{
-			FevalResponse: []embeddedconnector.FevalResponseMessage{
+	responsePayload := connectionclient.ConnectorPayload{
+		Messages: connectionclient.ConnectorMessage{
+			FevalResponse: []connectionclient.FevalResponseMessage{
 				{
 					IsError:       true,
 					MessageFaults: []json.RawMessage{fault1Bytes, fault2Bytes},
@@ -292,16 +231,12 @@ func TestClient_FEval_MATLABErrorWithMultipleFaults(t *testing.T) {
 	}
 	responseBody, _ := json.Marshal(responsePayload)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.FEval(t.Context(), mockLogger, entities.FEvalRequest{Function: "invalid_function"})
@@ -317,12 +252,11 @@ func TestClient_FEval_MATLABErrorWithNoFaults(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	responsePayload := embeddedconnector.ConnectorPayload{
-		Messages: embeddedconnector.ConnectorMessage{
-			FevalResponse: []embeddedconnector.FevalResponseMessage{
+	responsePayload := connectionclient.ConnectorPayload{
+		Messages: connectionclient.ConnectorMessage{
+			FevalResponse: []connectionclient.FevalResponseMessage{
 				{
 					IsError:       true,
 					MessageFaults: []json.RawMessage{},
@@ -332,16 +266,12 @@ func TestClient_FEval_MATLABErrorWithNoFaults(t *testing.T) {
 	}
 	responseBody, _ := json.Marshal(responsePayload)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.FEval(t.Context(), mockLogger, entities.FEvalRequest{Function: "invalid_function"})
@@ -356,26 +286,21 @@ func TestClient_FEval_NoResponseMessages(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	responsePayload := embeddedconnector.ConnectorPayload{
-		Messages: embeddedconnector.ConnectorMessage{
-			FevalResponse: []embeddedconnector.FevalResponseMessage{},
+	responsePayload := connectionclient.ConnectorPayload{
+		Messages: connectionclient.ConnectorMessage{
+			FevalResponse: []connectionclient.FevalResponseMessage{},
 		},
 	}
 	responseBody, _ := json.Marshal(responsePayload)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader(responseBody)),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return(responseBody, nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.FEval(t.Context(), mockLogger, entities.FEvalRequest{Function: "sum"})
@@ -390,19 +315,14 @@ func TestClient_FEval_InvalidJSONResponse(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
-		Return(&http.Response{
-			StatusCode: http.StatusOK,
-			Body:       io.NopCloser(bytes.NewReader([]byte("invalid json"))),
-		}, nil).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
+		Return([]byte("invalid json"), nil).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	// Act
 	response, err := client.FEval(t.Context(), mockLogger, entities.FEvalRequest{Function: "sum"})
@@ -413,20 +333,18 @@ func TestClient_FEval_InvalidJSONResponse(t *testing.T) {
 	assert.Empty(t, response)
 }
 
-func TestClient_FEval_DoErrors(t *testing.T) {
+func TestClient_FEval_SendError(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(validateConnectorRequest)).
+	mockSender.EXPECT().
+		Send(mock.Anything, "/messageservice/json/secure", mock.Anything).
 		Return(nil, assert.AnError).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	ctx := t.Context()
 	fevalRequest := entities.FEvalRequest{}
@@ -443,8 +361,7 @@ func TestClient_FEval_ContextPropagation(t *testing.T) {
 	// Arrange
 	mockLogger := testutils.NewInspectableLogger()
 
-	mockHttpClient := &httpclientmocks.MockHttpClient{}
-	defer mockHttpClient.AssertExpectations(t)
+	mockSender := mocks.NewMockSender(t)
 
 	type contextKeyType string
 	const contextKey contextKeyType = "uniqueKey"
@@ -452,15 +369,14 @@ func TestClient_FEval_ContextPropagation(t *testing.T) {
 
 	expectedContext := context.WithValue(t.Context(), contextKey, contextKeyValue)
 
-	mockHttpClient.EXPECT().
-		Do(mock.MatchedBy(func(request *http.Request) bool {
-			return request.Context().Value(contextKey) == contextKeyValue
-		})).
+	mockSender.EXPECT().
+		Send(mock.MatchedBy(func(ctx context.Context) bool {
+			return ctx.Value(contextKey) == contextKeyValue
+		}), mock.Anything, mock.Anything).
 		Return(nil, assert.AnError).
 		Once()
 
-	client := embeddedconnector.Client{}
-	client.SetHttpClient(mockHttpClient)
+	client := connectionclient.NewClientForTest(mockSender)
 
 	fevalRequest := entities.FEvalRequest{}
 

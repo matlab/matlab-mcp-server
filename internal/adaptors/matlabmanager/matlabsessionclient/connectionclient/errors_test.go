@@ -1,6 +1,6 @@
 // Copyright 2026 The MathWorks, Inc.
 
-package embeddedconnector_test
+package connectionclient_test
 
 import (
 	"bytes"
@@ -8,15 +8,15 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/embeddedconnector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient/connectionclient"
 	"github.com/stretchr/testify/require"
 )
 
 func TestMATLABExceptionsError_LogValue_LogsOnlyIdentifiersAndCount(t *testing.T) {
 	// Arrange
-	target := embeddedconnector.MATLABExceptionsError{
+	target := connectionclient.MATLABExceptionsError{
 		ConsoleOutput: "patientName = 'Jane Doe'",
-		Exceptions: []embeddedconnector.MATLABException{
+		Exceptions: []connectionclient.MATLABException{
 			{
 				Identifier: "MATLAB:UndefinedFunction",
 				Message:    "Unrecognized function or variable 'patientRecord'.",
@@ -37,8 +37,8 @@ func TestMATLABExceptionsError_LogValue_LogsOnlyIdentifiersAndCount(t *testing.T
 
 func TestMATLABExceptionsError_LogValue_EmptyIdentifier_OmitsIdentifier(t *testing.T) {
 	// Arrange
-	target := embeddedconnector.MATLABExceptionsError{
-		Exceptions: []embeddedconnector.MATLABException{
+	target := connectionclient.MATLABExceptionsError{
+		Exceptions: []connectionclient.MATLABException{
 			{
 				Message: "Error: C:\\Users\\jdoe\\secret.m not found",
 			},
@@ -70,9 +70,9 @@ func logErrorAsJSON(t *testing.T, err error) any {
 
 func TestMATLABExceptionsError_Error_HappyPath(t *testing.T) {
 	// Arrange
-	target := embeddedconnector.MATLABExceptionsError{
+	target := connectionclient.MATLABExceptionsError{
 		ConsoleOutput: "before\n",
-		Exceptions: []embeddedconnector.MATLABException{
+		Exceptions: []connectionclient.MATLABException{
 			{
 				Identifier: "MATLAB:UndefinedFunction",
 				Message:    "Unrecognized function or variable 'undefinedFnXyz'.",
@@ -90,9 +90,9 @@ func TestMATLABExceptionsError_Error_HappyPath(t *testing.T) {
 
 func TestMATLABExceptionsError_Error_EmptyIdentifier_OmitsIdentifier(t *testing.T) {
 	// Arrange
-	target := embeddedconnector.MATLABExceptionsError{
+	target := connectionclient.MATLABExceptionsError{
 		ConsoleOutput: "Warning: careful",
-		Exceptions: []embeddedconnector.MATLABException{
+		Exceptions: []connectionclient.MATLABException{
 			{
 				Message: "boom",
 			},
@@ -109,8 +109,8 @@ func TestMATLABExceptionsError_Error_EmptyIdentifier_OmitsIdentifier(t *testing.
 
 func TestMATLABExceptionsError_Error_MultipleExceptions_SeparatedByBlankLineInOrder(t *testing.T) {
 	// Arrange
-	target := embeddedconnector.MATLABExceptionsError{
-		Exceptions: []embeddedconnector.MATLABException{
+	target := connectionclient.MATLABExceptionsError{
+		Exceptions: []connectionclient.MATLABException{
 			{
 				Identifier: "first:id",
 				Message:    "first failure",

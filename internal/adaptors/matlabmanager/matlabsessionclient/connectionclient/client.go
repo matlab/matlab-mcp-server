@@ -1,15 +1,12 @@
 // Copyright 2025-2026 The MathWorks, Inc.
 
-package embeddedconnector
+package connectionclient
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
@@ -18,55 +15,70 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/entities"
 )
 
+// ErrCertificateRequired is returned when a connection has no certificate to pin TLS to.
+var ErrCertificateRequired = errors.New("certificate required")
+
 const defaultPingRetry = 100 * time.Millisecond
 const defaultPingTimeout = 1 * time.Second
+
+const evalEndpointPath = "/messageservice/json/secure"
+const stateEndpointPath = "/messageservice/json/state"
 
 type HttpClientFactory interface {
 	NewClientForSelfSignedTLSServer(certificatePEM []byte) (httpclient.HttpClient, error)
 }
 
 type ConnectionDetails struct {
-	Host           string
-	Port           string
-	BasePath       string // URL path prefix (e.g., "/matlab"); empty means no prefix
+	Host     string
+	Port     string
+	BasePath string // URL path prefix (e.g., "/matlab"); empty means no prefix
+	// Sent as mwapikey (EC) or mwi-auth-token (matlab-proxy).
 	APIKey         string
 	CertificatePEM []byte
 
-	// ConnectionType is part of the session fingerprint. The client always connects to the
-	// embedded connector over HTTPS, whatever its value.
 	ConnectionType entities.ConnectionType
 }
 
 type Client struct {
-	host       string
-	port       string
-	apiKey     string
-	basePath   string
-	httpClient httpclient.HttpClient
+	sender Sender
 
 	pingRetry   time.Duration
 	pingTimeout time.Duration
 }
 
-func NewClient(
-	endpoint ConnectionDetails,
-	httpClientFactory HttpClientFactory,
-) (*Client, error) {
-	httpClient, err := httpClientFactory.NewClientForSelfSignedTLSServer(endpoint.CertificatePEM)
-	if err != nil {
-		return nil, err
-	}
-
+func newClient(sender Sender) *Client {
 	return &Client{
-		host:       endpoint.Host,
-		port:       endpoint.Port,
-		apiKey:     endpoint.APIKey,
-		basePath:   endpoint.BasePath,
-		httpClient: httpClient,
+		sender: sender,
 
 		pingRetry:   defaultPingRetry,
 		pingTimeout: defaultPingTimeout,
-	}, nil
+	}
+}
+
+func NewForEmbeddedConnector(endpoint ConnectionDetails, httpClientFactory HttpClientFactory) (entities.MATLABSessionClient, error) {
+	if len(endpoint.CertificatePEM) == 0 {
+		return nil, ErrCertificateRequired
+	}
+
+	httpClient, err := httpClientFactory.NewClientForSelfSignedTLSServer(endpoint.CertificatePEM)
+	if err != nil {
+		return nil, fmt.Errorf("creating pinned TLS client: %w", err)
+	}
+
+	return newClient(newECSender(endpoint.Host, endpoint.Port, endpoint.BasePath, endpoint.APIKey, httpClient)), nil
+}
+
+func NewForProxy(endpoint ConnectionDetails, httpClientFactory HttpClientFactory) (entities.MATLABSessionClient, error) {
+	if len(endpoint.CertificatePEM) == 0 {
+		return nil, ErrCertificateRequired
+	}
+
+	httpClient, err := httpClientFactory.NewClientForSelfSignedTLSServer(endpoint.CertificatePEM)
+	if err != nil {
+		return nil, fmt.Errorf("creating pinned TLS client: %w", err)
+	}
+
+	return newClient(newProxySender(endpoint.Host, endpoint.Port, endpoint.BasePath, endpoint.APIKey, httpClient)), nil
 }
 
 func (c *Client) SetPingTimeout(timeout time.Duration) {
@@ -187,17 +199,17 @@ func (c *Client) FEval(ctx context.Context, logger entities.Logger, input entiti
 	}, nil
 }
 
-func (m *Client) Ping(ctx context.Context, sessionLogger entities.Logger) entities.PingResponse {
-	pingCtx, cancel := context.WithTimeout(ctx, m.pingTimeout)
+func (c *Client) Ping(ctx context.Context, sessionLogger entities.Logger) entities.PingResponse {
+	pingCtx, cancel := context.WithTimeout(ctx, c.pingTimeout)
 	defer cancel()
 
 	_, err := retry.Retry(pingCtx, func() (struct{}, bool, error) {
-		status, err := m.pingMATLAB(pingCtx, sessionLogger)
+		status, err := c.pingMATLAB(pingCtx, sessionLogger)
 		if err != nil {
 			sessionLogger.WithError(err).Debug("Ping to MATLAB session failed")
 		}
 		return struct{}{}, status, nil
-	}, retry.NewLinearRetryStrategy(m.pingRetry))
+	}, retry.NewLinearRetryStrategy(c.pingRetry))
 
 	if err != nil {
 		sessionLogger.Warn("timeout waiting for matlab to be ready")
@@ -247,73 +259,29 @@ func (c *Client) pingMATLAB(ctx context.Context, logger entities.Logger) (bool, 
 }
 
 func (c *Client) sendRequestToEvaluationEndpoint(ctx context.Context, logger entities.Logger, payload ConnectorPayload) (ConnectorPayload, error) {
-	endpoint, err := c.messageServiceEndpoint("secure")
-	if err != nil {
-		return ConnectorPayload{}, err
-	}
-	return c.sendRequest(ctx, logger, endpoint, payload)
+	return c.sendRequest(ctx, logger, evalEndpointPath, payload)
 }
 
 func (c *Client) sendRequestToStateEndpoint(ctx context.Context, logger entities.Logger, payload ConnectorPayload) (ConnectorPayload, error) {
-	endpoint, err := c.messageServiceEndpoint("state")
-	if err != nil {
-		return ConnectorPayload{}, err
-	}
-	return c.sendRequest(ctx, logger, endpoint, payload)
+	return c.sendRequest(ctx, logger, stateEndpointPath, payload)
 }
 
-func (c *Client) messageServiceEndpoint(channel string) (string, error) {
-	base := fmt.Sprintf("https://%s:%s", c.host, c.port)
-	return url.JoinPath(base, c.basePath, "messageservice", "json", channel)
-}
-
-func (c *Client) sendRequest(ctx context.Context, logger entities.Logger, endpoint string, payload ConnectorPayload) (ConnectorPayload, error) {
+func (c *Client) sendRequest(ctx context.Context, logger entities.Logger, endpointPath string, payload ConnectorPayload) (ConnectorPayload, error) {
 	payloadBytes, err := json.Marshal(payload)
 	if err != nil {
 		return ConnectorPayload{}, fmt.Errorf("failed to marshal request payload: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewBuffer(payloadBytes))
+	responseBytes, err := c.sender.Send(ctx, endpointPath, payloadBytes)
 	if err != nil {
 		logger.
-			Debug("Failed to create HTTP request")
-		return ConnectorPayload{}, fmt.Errorf("failed to create request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("mwapikey", c.apiKey)
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		logger.
-			Debug("Failed to send HTTP request")
-		return ConnectorPayload{}, fmt.Errorf("failed to send request: %w", err)
-	}
-	defer func() {
-		if err := resp.Body.Close(); err != nil {
-			logger.
-				WithError(err).
-				Debug("Failed to close response body")
-		}
-	}()
-
-	if resp.StatusCode != http.StatusOK {
-		logger.
-			With("status", resp.Status).
-			With("status-code", resp.StatusCode).
-			Debug("Request failed")
-		return ConnectorPayload{}, fmt.Errorf("request failed with status code %d: %s", resp.StatusCode, resp.Status)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		logger.
-			Debug("Failed to read response body")
-		return ConnectorPayload{}, fmt.Errorf("failed to read response body: %w", err)
+			WithError(err).
+			Debug("Failed to send request")
+		return ConnectorPayload{}, err
 	}
 
 	var response ConnectorPayload
-	if err := json.Unmarshal(body, &response); err != nil {
+	if err := json.Unmarshal(responseBytes, &response); err != nil {
 		logger.
 			Debug("Failed to unmarshal response")
 		return ConnectorPayload{}, fmt.Errorf("failed to unmarshal response: %w", err)
