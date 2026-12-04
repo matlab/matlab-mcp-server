@@ -15,7 +15,7 @@ type Args struct {
 }
 
 type PathValidator interface {
-	ValidateMATLABCodeFile(filePath string) (string, error)
+	ValidateMATLABCodeFile(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient, filePath string) (string, error)
 }
 
 type Usecase struct {
@@ -34,9 +34,9 @@ func (u *Usecase) Execute(ctx context.Context, sessionLogger entities.Logger, cl
 	sessionLogger.Debug("Entering RunMATLABTestFile Usecase")
 	defer sessionLogger.Debug("Exiting RunMATLABTestFile Usecase")
 
-	validatedPath, err := u.pathValidator.ValidateMATLABCodeFile(request.ScriptPath)
+	validatedPath, err := u.pathValidator.ValidateMATLABCodeFile(ctx, sessionLogger, client, request.ScriptPath)
 	if err != nil {
-		return entities.EvalResponse{}, err
+		return entities.EvalResponse{}, fmt.Errorf("path validation failed: %w", err)
 	}
 
 	runCodeRequest := entities.EvalRequest{

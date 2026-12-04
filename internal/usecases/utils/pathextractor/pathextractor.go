@@ -1,20 +1,43 @@
-// Copyright 2025 The MathWorks, Inc.
+// Copyright 2025-2026 The MathWorks, Inc.
 
 package pathextractor
 
-import (
-	"path/filepath"
-	"strings"
-)
+import "strings"
 
-func ExtractPathComponents(absolutePath string) (dir string, filenameWithoutExt string) {
-	dir = filepath.Dir(absolutePath)
-	filenameWithoutExt = extractFilenameWithoutExt(absolutePath)
+// Must not use path/filepath: it is compiled for the MCP host's GOOS, not the MATLAB host's.
+func ExtractPathComponents(absolutePath string, hostIsWindows bool) (dir string, filenameWithoutExt string) {
+	separators := "/"
+	if hostIsWindows {
+		separators = `/\`
+	}
 
-	return dir, filenameWithoutExt
+	sep := strings.LastIndexAny(absolutePath, separators)
+	if sep < 0 {
+		return "", trimExtension(absolutePath)
+	}
+
+	base := absolutePath[sep+1:]
+	dir = absolutePath[:sep]
+
+	if dir == "" || (hostIsWindows && isDriveOnly(dir)) {
+		dir = absolutePath[:sep+1]
+	}
+
+	return dir, trimExtension(base)
 }
 
-func extractFilenameWithoutExt(absolutePath string) string {
-	baseFilename := filepath.Base(absolutePath)
-	return strings.TrimSuffix(baseFilename, filepath.Ext(baseFilename))
+func trimExtension(base string) string {
+	dot := strings.LastIndexByte(base, '.')
+	if dot < 0 {
+		return base
+	}
+	return base[:dot]
+}
+
+func isDriveOnly(s string) bool {
+	return len(s) == 2 && isDriveLetter(s[0]) && s[1] == ':'
+}
+
+func isDriveLetter(c byte) bool {
+	return ('A' <= c && c <= 'Z') || ('a' <= c && c <= 'z')
 }

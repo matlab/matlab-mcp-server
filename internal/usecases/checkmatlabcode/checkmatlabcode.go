@@ -28,7 +28,7 @@ type ReturnArgs struct {
 }
 
 type PathValidator interface {
-	ValidateMATLABSourceFile(filePath string) (string, error)
+	ValidateMATLABSourceFile(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient, filePath string) (string, error)
 }
 
 type CodeAnalyzer interface {
@@ -54,7 +54,7 @@ func (u *Usecase) Execute(ctx context.Context, sessionLogger entities.Logger, cl
 	sessionLogger.Debug("Entering CheckMATLABCode Usecase")
 	defer sessionLogger.Debug("Exiting CheckMATLABCode Usecase")
 
-	validatedPath, err := u.pathValidator.ValidateMATLABSourceFile(request.ScriptPath)
+	validatedPath, err := u.pathValidator.ValidateMATLABSourceFile(ctx, sessionLogger, client, request.ScriptPath)
 	if err != nil {
 		return ReturnArgs{}, fmt.Errorf("path validation failed: %w", err)
 	}

@@ -5,7 +5,6 @@ package runmatlabfile
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 	"regexp"
 
 	"github.com/matlab/matlab-mcp-server/internal/entities"
@@ -22,7 +21,8 @@ type Args struct {
 }
 
 type PathValidator interface {
-	ValidateMATLABCodeFile(filePath string) (string, error)
+	ValidateMATLABCodeFileWithHostOS(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient, hostIsWindows bool, filePath string) (string, error)
+	HostIsWindows(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient) (bool, error)
 }
 
 type Usecase struct {
@@ -41,15 +41,20 @@ func (u *Usecase) Execute(ctx context.Context, sessionLogger entities.Logger, cl
 	sessionLogger.Debug("Entering RunMATLABFile Usecase")
 	defer sessionLogger.Debug("Exiting RunMATLABFile Usecase")
 
-	validatedPath, err := u.pathValidator.ValidateMATLABCodeFile(request.ScriptPath)
+	hostIsWindows, err := u.pathValidator.HostIsWindows(ctx, sessionLogger, client)
 	if err != nil {
-		return entities.EvalResponse{}, err
+		return entities.EvalResponse{}, fmt.Errorf("path validation failed: %w", err)
 	}
 
-	scriptDir, scriptName := pathextractor.ExtractPathComponents(validatedPath)
+	validatedPath, err := u.pathValidator.ValidateMATLABCodeFileWithHostOS(ctx, sessionLogger, client, hostIsWindows, request.ScriptPath)
+	if err != nil {
+		return entities.EvalResponse{}, fmt.Errorf("path validation failed: %w", err)
+	}
+
+	scriptDir, scriptName := pathextractor.ExtractPathComponents(validatedPath, hostIsWindows)
 
 	if !matlabIdentifierPattern.MatchString(scriptName) {
-		return entities.EvalResponse{}, fmt.Errorf("invalid MATLAB file name %q: a MATLAB script file name must start with a letter and contain only letters, digits, and underscores", filepath.Base(validatedPath))
+		return entities.EvalResponse{}, fmt.Errorf("invalid MATLAB file name in \"%s\": a MATLAB script file name must start with a letter and contain only letters, digits, and underscores", request.ScriptPath)
 	}
 
 	_, err = client.FEval(ctx, sessionLogger, entities.FEvalRequest{

@@ -53,7 +53,7 @@ func TestUsecase_Execute_HappyPath(t *testing.T) {
 	ctx := t.Context()
 
 	mockPathValidator.EXPECT().
-		ValidateFolderPath(projectPath).
+		ValidateFolderPath(ctx, mockLogger.AsMockArg(), mockClient, projectPath).
 		Return(validatedProjectPath, nil).
 		Once()
 
@@ -105,7 +105,7 @@ func TestUsecase_Execute_SingleQuoteInPath_PassesPathUnchanged(t *testing.T) {
 	}
 
 	mockPathValidator.EXPECT().
-		ValidateFolderPath(projectPath).
+		ValidateFolderPath(ctx, mockLogger.AsMockArg(), mockClient, projectPath).
 		Return(validatedProjectPath, nil).
 		Once()
 
@@ -190,7 +190,7 @@ func TestUsecase_Execute_ValidatePathError(t *testing.T) {
 	}
 
 	mockPathValidator.EXPECT().
-		ValidateFolderPath(projectPath).
+		ValidateFolderPath(ctx, mockLogger.AsMockArg(), mockClient, projectPath).
 		Return("", expectedError).
 		Once()
 
@@ -227,7 +227,7 @@ func TestUsecase_Execute_CDFEvalError(t *testing.T) {
 	ctx := t.Context()
 
 	mockPathValidator.EXPECT().
-		ValidateFolderPath(projectPath).
+		ValidateFolderPath(ctx, mockLogger.AsMockArg(), mockClient, projectPath).
 		Return(validatedProjectPath, nil).
 		Once()
 
@@ -273,7 +273,7 @@ func TestUsecase_Execute_EvalError(t *testing.T) {
 	ctx := t.Context()
 
 	mockPathValidator.EXPECT().
-		ValidateFolderPath(projectPath).
+		ValidateFolderPath(ctx, mockLogger.AsMockArg(), mockClient, projectPath).
 		Return(validatedProjectPath, nil).
 		Once()
 
@@ -328,7 +328,7 @@ func TestUsecase_Execute_CaptureOutput_HappyPath(t *testing.T) {
 	}
 
 	mockPathValidator.EXPECT().
-		ValidateFolderPath(projectPath).
+		ValidateFolderPath(ctx, mockLogger.AsMockArg(), mockClient, projectPath).
 		Return(validatedProjectPath, nil).
 		Once()
 
@@ -379,7 +379,7 @@ func TestUsecase_Execute_CaptureOutput_EvalWithCaptureError(t *testing.T) {
 	}
 
 	mockPathValidator.EXPECT().
-		ValidateFolderPath(projectPath).
+		ValidateFolderPath(ctx, mockLogger.AsMockArg(), mockClient, projectPath).
 		Return(validatedProjectPath, nil).
 		Once()
 

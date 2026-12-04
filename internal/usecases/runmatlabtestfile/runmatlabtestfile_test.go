@@ -58,7 +58,7 @@ func TestUsecase_Execute_HappyPath(t *testing.T) {
 	ctx := t.Context()
 
 	mockPathValidator.EXPECT().
-		ValidateMATLABCodeFile(scriptPath).
+		ValidateMATLABCodeFile(ctx, mockLogger.AsMockArg(), mockClient, scriptPath).
 		Return(scriptPath, nil).
 		Once()
 
@@ -107,7 +107,7 @@ func TestUsecase_Execute_EscapesSingleQuotesInPath(t *testing.T) {
 	}
 
 	mockPathValidator.EXPECT().
-		ValidateMATLABCodeFile(scriptPath).
+		ValidateMATLABCodeFile(ctx, mockLogger.AsMockArg(), mockClient, scriptPath).
 		Return(scriptPath, nil).
 		Once()
 
@@ -143,7 +143,7 @@ func TestUsecase_Execute_ValidateMATLABCodeFileError(t *testing.T) {
 	usecaseRequest := runmatlabtestfile.Args{ScriptPath: scriptPath}
 
 	mockPathValidator.EXPECT().
-		ValidateMATLABCodeFile(scriptPath).
+		ValidateMATLABCodeFile(ctx, mockLogger.AsMockArg(), mockClient, scriptPath).
 		Return("", expectedError).
 		Once()
 
@@ -178,7 +178,7 @@ func TestUsecase_Execute_RunMATLABTestFileEvalError(t *testing.T) {
 	}
 
 	mockPathValidator.EXPECT().
-		ValidateMATLABCodeFile(scriptPath).
+		ValidateMATLABCodeFile(ctx, mockLogger.AsMockArg(), mockClient, scriptPath).
 		Return(scriptPath, nil).
 		Once()
 

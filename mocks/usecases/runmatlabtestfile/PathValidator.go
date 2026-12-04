@@ -5,6 +5,9 @@
 package mocks
 
 import (
+	"context"
+
+	"github.com/matlab/matlab-mcp-server/internal/entities"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -36,8 +39,8 @@ func (_m *MockPathValidator) EXPECT() *MockPathValidator_Expecter {
 }
 
 // ValidateMATLABCodeFile provides a mock function for the type MockPathValidator
-func (_mock *MockPathValidator) ValidateMATLABCodeFile(filePath string) (string, error) {
-	ret := _mock.Called(filePath)
+func (_mock *MockPathValidator) ValidateMATLABCodeFile(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient, filePath string) (string, error) {
+	ret := _mock.Called(ctx, logger, session, filePath)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ValidateMATLABCodeFile")
@@ -45,16 +48,16 @@ func (_mock *MockPathValidator) ValidateMATLABCodeFile(filePath string) (string,
 
 	var r0 string
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (string, error)); ok {
-		return returnFunc(filePath)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, entities.MATLABSessionClient, string) (string, error)); ok {
+		return returnFunc(ctx, logger, session, filePath)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) string); ok {
-		r0 = returnFunc(filePath)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, entities.MATLABSessionClient, string) string); ok {
+		r0 = returnFunc(ctx, logger, session, filePath)
 	} else {
 		r0 = ret.Get(0).(string)
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(filePath)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, entities.Logger, entities.MATLABSessionClient, string) error); ok {
+		r1 = returnFunc(ctx, logger, session, filePath)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -67,19 +70,37 @@ type MockPathValidator_ValidateMATLABCodeFile_Call struct {
 }
 
 // ValidateMATLABCodeFile is a helper method to define mock.On call
+//   - ctx context.Context
+//   - logger entities.Logger
+//   - session entities.MATLABSessionClient
 //   - filePath string
-func (_e *MockPathValidator_Expecter) ValidateMATLABCodeFile(filePath interface{}) *MockPathValidator_ValidateMATLABCodeFile_Call {
-	return &MockPathValidator_ValidateMATLABCodeFile_Call{Call: _e.mock.On("ValidateMATLABCodeFile", filePath)}
+func (_e *MockPathValidator_Expecter) ValidateMATLABCodeFile(ctx interface{}, logger interface{}, session interface{}, filePath interface{}) *MockPathValidator_ValidateMATLABCodeFile_Call {
+	return &MockPathValidator_ValidateMATLABCodeFile_Call{Call: _e.mock.On("ValidateMATLABCodeFile", ctx, logger, session, filePath)}
 }
 
-func (_c *MockPathValidator_ValidateMATLABCodeFile_Call) Run(run func(filePath string)) *MockPathValidator_ValidateMATLABCodeFile_Call {
+func (_c *MockPathValidator_ValidateMATLABCodeFile_Call) Run(run func(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient, filePath string)) *MockPathValidator_ValidateMATLABCodeFile_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 entities.Logger
+		if args[1] != nil {
+			arg1 = args[1].(entities.Logger)
+		}
+		var arg2 entities.MATLABSessionClient
+		if args[2] != nil {
+			arg2 = args[2].(entities.MATLABSessionClient)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
 		}
 		run(
 			arg0,
+			arg1,
+			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -90,7 +111,7 @@ func (_c *MockPathValidator_ValidateMATLABCodeFile_Call) Return(s string, err er
 	return _c
 }
 
-func (_c *MockPathValidator_ValidateMATLABCodeFile_Call) RunAndReturn(run func(filePath string) (string, error)) *MockPathValidator_ValidateMATLABCodeFile_Call {
+func (_c *MockPathValidator_ValidateMATLABCodeFile_Call) RunAndReturn(run func(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient, filePath string) (string, error)) *MockPathValidator_ValidateMATLABCodeFile_Call {
 	_c.Call.Return(run)
 	return _c
 }

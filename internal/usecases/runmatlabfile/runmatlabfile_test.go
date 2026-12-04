@@ -3,7 +3,6 @@
 package runmatlabfile_test
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/matlab/matlab-mcp-server/internal/entities"
@@ -27,19 +26,40 @@ func TestNew_HappyPath(t *testing.T) {
 	assert.NotNil(t, usecase, "Usecase should not be nil")
 }
 
+type hostCase struct {
+	hostIsWindows  bool
+	scriptDir      string
+	scriptPath     string
+	scriptFileName string
+}
+
+func unixHost(extension string) hostCase {
+	return hostCase{
+		hostIsWindows:  false,
+		scriptDir:      "/some/path/to",
+		scriptPath:     "/some/path/to/file" + extension,
+		scriptFileName: "file",
+	}
+}
+
+func windowsHost(extension string) hostCase {
+	return hostCase{
+		hostIsWindows:  true,
+		scriptDir:      `C:\some\path\to`,
+		scriptPath:     `C:\some\path\to\file` + extension,
+		scriptFileName: "file",
+	}
+}
+
 func TestUsecase_Execute_HappyPath(t *testing.T) {
 	tests := []struct {
-		name      string
-		extension string
+		name string
+		host hostCase
 	}{
-		{
-			name:      "MATLAB source file",
-			extension: ".m",
-		},
-		{
-			name:      "P-code file",
-			extension: ".p",
-		},
+		{name: "MATLAB source file on Unix", host: unixHost(".m")},
+		{name: "P-code file on Unix", host: unixHost(".p")},
+		{name: "MATLAB source file on Windows", host: windowsHost(".m")},
+		{name: "P-code file on Windows", host: windowsHost(".p")},
 	}
 
 	for _, tt := range tests {
@@ -54,20 +74,17 @@ func TestUsecase_Execute_HappyPath(t *testing.T) {
 			defer mockClient.AssertExpectations(t)
 
 			ctx := t.Context()
-			fileName := "file"
-			scriptDir := filepath.Join("some", "path", "to")
-			scriptPath := filepath.Join(scriptDir, fileName+tt.extension)
 
-			usecaseRequest := runmatlabfile.Args{ScriptPath: scriptPath}
+			usecaseRequest := runmatlabfile.Args{ScriptPath: tt.host.scriptPath}
 
 			expectedCdRequest := entities.FEvalRequest{
 				Function:   "cd",
-				Arguments:  []string{scriptDir},
+				Arguments:  []string{tt.host.scriptDir},
 				NumOutputs: 0,
 			}
 
 			expectedEvalRequest := entities.EvalRequest{
-				Code: fileName,
+				Code: tt.host.scriptFileName,
 			}
 
 			expectedResponse := entities.EvalResponse{
@@ -76,8 +93,13 @@ func TestUsecase_Execute_HappyPath(t *testing.T) {
 			}
 
 			mockPathValidator.EXPECT().
-				ValidateMATLABCodeFile(scriptPath).
-				Return(scriptPath, nil).
+				HostIsWindows(ctx, mockLogger.AsMockArg(), mockClient).
+				Return(tt.host.hostIsWindows, nil).
+				Once()
+
+			mockPathValidator.EXPECT().
+				ValidateMATLABCodeFileWithHostOS(ctx, mockLogger.AsMockArg(), mockClient, tt.host.hostIsWindows, tt.host.scriptPath).
+				Return(tt.host.scriptPath, nil).
 				Once()
 
 			mockClient.EXPECT().
@@ -103,60 +125,90 @@ func TestUsecase_Execute_HappyPath(t *testing.T) {
 }
 
 func TestUsecase_Execute_SingleQuoteInPath_PassesPathUnchanged(t *testing.T) {
-	// Arrange
-	mockLogger := testutils.NewInspectableLogger()
-
-	mockPathValidator := &mocks.MockPathValidator{}
-	defer mockPathValidator.AssertExpectations(t)
-
-	mockClient := &entitiesmocks.MockMATLABSessionClient{}
-	defer mockClient.AssertExpectations(t)
-
-	ctx := t.Context()
-	fileName := "test"
-	scriptDir := filepath.Join("Users", "O'Brien", "scripts")
-	scriptPath := filepath.Join(scriptDir, fileName+".m")
-
-	usecaseRequest := runmatlabfile.Args{ScriptPath: scriptPath}
-
-	expectedCdRequest := entities.FEvalRequest{
-		Function:   "cd",
-		Arguments:  []string{scriptDir},
-		NumOutputs: 0,
+	tests := []struct {
+		name string
+		host hostCase
+	}{
+		{
+			name: "Unix MATLAB host",
+			host: hostCase{
+				hostIsWindows:  false,
+				scriptDir:      "/Users/O'Brien/scripts",
+				scriptPath:     "/Users/O'Brien/scripts/test.m",
+				scriptFileName: "test",
+			},
+		},
+		{
+			name: "Windows MATLAB host",
+			host: hostCase{
+				hostIsWindows:  true,
+				scriptDir:      `C:\Users\O'Brien\scripts`,
+				scriptPath:     `C:\Users\O'Brien\scripts\test.m`,
+				scriptFileName: "test",
+			},
+		},
 	}
 
-	expectedEvalRequest := entities.EvalRequest{
-		Code: fileName,
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Arrange
+			mockLogger := testutils.NewInspectableLogger()
+
+			mockPathValidator := &mocks.MockPathValidator{}
+			defer mockPathValidator.AssertExpectations(t)
+
+			mockClient := &entitiesmocks.MockMATLABSessionClient{}
+			defer mockClient.AssertExpectations(t)
+
+			ctx := t.Context()
+
+			usecaseRequest := runmatlabfile.Args{ScriptPath: tt.host.scriptPath}
+
+			expectedCdRequest := entities.FEvalRequest{
+				Function:   "cd",
+				Arguments:  []string{tt.host.scriptDir},
+				NumOutputs: 0,
+			}
+
+			expectedEvalRequest := entities.EvalRequest{
+				Code: tt.host.scriptFileName,
+			}
+
+			expectedResponse := entities.EvalResponse{
+				ConsoleOutput: "Hello, World!",
+				Images:        nil,
+			}
+
+			mockPathValidator.EXPECT().
+				HostIsWindows(ctx, mockLogger.AsMockArg(), mockClient).
+				Return(tt.host.hostIsWindows, nil).
+				Once()
+
+			mockPathValidator.EXPECT().
+				ValidateMATLABCodeFileWithHostOS(ctx, mockLogger.AsMockArg(), mockClient, tt.host.hostIsWindows, tt.host.scriptPath).
+				Return(tt.host.scriptPath, nil).
+				Once()
+
+			mockClient.EXPECT().
+				FEval(ctx, mockLogger.AsMockArg(), expectedCdRequest).
+				Return(entities.FEvalResponse{}, nil).
+				Once()
+
+			mockClient.EXPECT().
+				Eval(ctx, mockLogger.AsMockArg(), expectedEvalRequest).
+				Return(expectedResponse, nil).
+				Once()
+
+			usecase := runmatlabfile.New(mockPathValidator)
+
+			// Act
+			response, err := usecase.Execute(ctx, mockLogger, mockClient, usecaseRequest)
+
+			// Assert
+			require.NoError(t, err, "Execute should not return an error")
+			assert.Equal(t, expectedResponse, response, "Response should match expected value")
+		})
 	}
-
-	expectedResponse := entities.EvalResponse{
-		ConsoleOutput: "Hello, World!",
-		Images:        nil,
-	}
-
-	mockPathValidator.EXPECT().
-		ValidateMATLABCodeFile(scriptPath).
-		Return(scriptPath, nil).
-		Once()
-
-	mockClient.EXPECT().
-		FEval(ctx, mockLogger.AsMockArg(), expectedCdRequest).
-		Return(entities.FEvalResponse{}, nil).
-		Once()
-
-	mockClient.EXPECT().
-		Eval(ctx, mockLogger.AsMockArg(), expectedEvalRequest).
-		Return(expectedResponse, nil).
-		Once()
-
-	usecase := runmatlabfile.New(mockPathValidator)
-
-	// Act
-	response, err := usecase.Execute(ctx, mockLogger, mockClient, usecaseRequest)
-
-	// Assert
-	require.NoError(t, err, "Execute should not return an error")
-	assert.Equal(t, expectedResponse, response, "Response should match expected value")
 }
 
 func TestUsecase_Execute_InvalidMATLABFileName(t *testing.T) {
@@ -194,13 +246,17 @@ func TestUsecase_Execute_InvalidMATLABFileName(t *testing.T) {
 			defer mockClient.AssertExpectations(t)
 
 			ctx := t.Context()
-			scriptDir := filepath.Join("some", "path", "to")
-			scriptPath := filepath.Join(scriptDir, tt.fileName+".m")
+			scriptPath := "/some/path/to/" + tt.fileName + ".m"
 
 			usecaseRequest := runmatlabfile.Args{ScriptPath: scriptPath}
 
 			mockPathValidator.EXPECT().
-				ValidateMATLABCodeFile(scriptPath).
+				HostIsWindows(ctx, mockLogger.AsMockArg(), mockClient).
+				Return(false, nil).
+				Once()
+
+			mockPathValidator.EXPECT().
+				ValidateMATLABCodeFileWithHostOS(ctx, mockLogger.AsMockArg(), mockClient, false, scriptPath).
 				Return(scriptPath, nil).
 				Once()
 
@@ -228,15 +284,18 @@ func TestUsecase_Execute_ValidateMATLABCodeFileError(t *testing.T) {
 	defer mockClient.AssertExpectations(t)
 
 	ctx := t.Context()
-	fileName := "file"
-	scriptDir := filepath.Join("some", "path", "to")
-	scriptPath := filepath.Join(scriptDir, fileName+".m")
+	scriptPath := "/some/path/to/file.m"
 	expectedError := assert.AnError
 
 	usecaseRequest := runmatlabfile.Args{ScriptPath: scriptPath}
 
 	mockPathValidator.EXPECT().
-		ValidateMATLABCodeFile(scriptPath).
+		HostIsWindows(ctx, mockLogger.AsMockArg(), mockClient).
+		Return(false, nil).
+		Once()
+
+	mockPathValidator.EXPECT().
+		ValidateMATLABCodeFileWithHostOS(ctx, mockLogger.AsMockArg(), mockClient, false, scriptPath).
 		Return("", expectedError).
 		Once()
 
@@ -261,21 +320,24 @@ func TestUsecase_Execute_CdFEvalError(t *testing.T) {
 	defer mockClient.AssertExpectations(t)
 
 	ctx := t.Context()
-	fileName := "file"
-	scriptDir := filepath.Join("some", "path", "to")
-	scriptPath := filepath.Join(scriptDir, fileName+".m")
+	scriptPath := "/some/path/to/file.m"
 	expectedError := assert.AnError
 
 	usecaseRequest := runmatlabfile.Args{ScriptPath: scriptPath}
 
 	expectedCdRequest := entities.FEvalRequest{
 		Function:   "cd",
-		Arguments:  []string{scriptDir},
+		Arguments:  []string{"/some/path/to"},
 		NumOutputs: 0,
 	}
 
 	mockPathValidator.EXPECT().
-		ValidateMATLABCodeFile(scriptPath).
+		HostIsWindows(ctx, mockLogger.AsMockArg(), mockClient).
+		Return(false, nil).
+		Once()
+
+	mockPathValidator.EXPECT().
+		ValidateMATLABCodeFileWithHostOS(ctx, mockLogger.AsMockArg(), mockClient, false, scriptPath).
 		Return(scriptPath, nil).
 		Once()
 
@@ -305,25 +367,28 @@ func TestUsecase_Execute_RunMATLABFileEvalError(t *testing.T) {
 	defer mockClient.AssertExpectations(t)
 
 	ctx := t.Context()
-	fileName := "file"
-	scriptDir := filepath.Join("some", "path", "to")
-	scriptPath := filepath.Join(scriptDir, fileName+".m")
+	scriptPath := "/some/path/to/file.m"
 	expectedError := assert.AnError
 
 	usecaseRequest := runmatlabfile.Args{ScriptPath: scriptPath}
 
 	expectedCdRequest := entities.FEvalRequest{
 		Function:   "cd",
-		Arguments:  []string{scriptDir},
+		Arguments:  []string{"/some/path/to"},
 		NumOutputs: 0,
 	}
 
 	expectedEvalRequest := entities.EvalRequest{
-		Code: fileName,
+		Code: "file",
 	}
 
 	mockPathValidator.EXPECT().
-		ValidateMATLABCodeFile(scriptPath).
+		HostIsWindows(ctx, mockLogger.AsMockArg(), mockClient).
+		Return(false, nil).
+		Once()
+
+	mockPathValidator.EXPECT().
+		ValidateMATLABCodeFileWithHostOS(ctx, mockLogger.AsMockArg(), mockClient, false, scriptPath).
 		Return(scriptPath, nil).
 		Once()
 
@@ -348,64 +413,77 @@ func TestUsecase_Execute_RunMATLABFileEvalError(t *testing.T) {
 }
 
 func TestUsecase_Execute_CaptureOutput_HappyPath(t *testing.T) {
-	// Arrange
-	mockLogger := testutils.NewInspectableLogger()
-
-	mockPathValidator := &mocks.MockPathValidator{}
-	defer mockPathValidator.AssertExpectations(t)
-
-	mockClient := &entitiesmocks.MockMATLABSessionClient{}
-	defer mockClient.AssertExpectations(t)
-
-	ctx := t.Context()
-	fileName := "file"
-	scriptDir := filepath.Join("some", "path", "to")
-	scriptPath := filepath.Join(scriptDir, fileName+".m")
-	captureOutput := true
-
-	usecaseRequest := runmatlabfile.Args{
-		ScriptPath:    scriptPath,
-		CaptureOutput: captureOutput,
+	tests := []struct {
+		name string
+		host hostCase
+	}{
+		{name: "Unix MATLAB host", host: unixHost(".m")},
+		{name: "Windows MATLAB host", host: windowsHost(".m")},
 	}
 
-	expectedCdRequest := entities.FEvalRequest{
-		Function:   "cd",
-		Arguments:  []string{scriptDir},
-		NumOutputs: 0,
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Arrange
+			mockLogger := testutils.NewInspectableLogger()
+
+			mockPathValidator := &mocks.MockPathValidator{}
+			defer mockPathValidator.AssertExpectations(t)
+
+			mockClient := &entitiesmocks.MockMATLABSessionClient{}
+			defer mockClient.AssertExpectations(t)
+
+			ctx := t.Context()
+
+			usecaseRequest := runmatlabfile.Args{
+				ScriptPath:    tt.host.scriptPath,
+				CaptureOutput: true,
+			}
+
+			expectedCdRequest := entities.FEvalRequest{
+				Function:   "cd",
+				Arguments:  []string{tt.host.scriptDir},
+				NumOutputs: 0,
+			}
+
+			expectedEvalRequest := entities.EvalRequest{
+				Code: tt.host.scriptFileName,
+			}
+
+			expectedResponse := entities.EvalResponse{
+				ConsoleOutput: "Hello, World!",
+				Images:        nil,
+			}
+
+			mockPathValidator.EXPECT().
+				HostIsWindows(ctx, mockLogger.AsMockArg(), mockClient).
+				Return(tt.host.hostIsWindows, nil).
+				Once()
+
+			mockPathValidator.EXPECT().
+				ValidateMATLABCodeFileWithHostOS(ctx, mockLogger.AsMockArg(), mockClient, tt.host.hostIsWindows, tt.host.scriptPath).
+				Return(tt.host.scriptPath, nil).
+				Once()
+
+			mockClient.EXPECT().
+				FEval(ctx, mockLogger.AsMockArg(), expectedCdRequest).
+				Return(entities.FEvalResponse{}, nil).
+				Once()
+
+			mockClient.EXPECT().
+				EvalWithCapture(ctx, mockLogger.AsMockArg(), expectedEvalRequest).
+				Return(expectedResponse, nil).
+				Once()
+
+			usecase := runmatlabfile.New(mockPathValidator)
+
+			// Act
+			response, err := usecase.Execute(ctx, mockLogger, mockClient, usecaseRequest)
+
+			// Assert
+			require.NoError(t, err, "Execute should not return an error")
+			assert.Equal(t, expectedResponse, response, "Response should match expected value")
+		})
 	}
-
-	expectedEvalRequest := entities.EvalRequest{
-		Code: fileName,
-	}
-
-	expectedResponse := entities.EvalResponse{
-		ConsoleOutput: "Hello, World!",
-		Images:        nil,
-	}
-
-	mockPathValidator.EXPECT().
-		ValidateMATLABCodeFile(scriptPath).
-		Return(scriptPath, nil).
-		Once()
-
-	mockClient.EXPECT().
-		FEval(ctx, mockLogger.AsMockArg(), expectedCdRequest).
-		Return(entities.FEvalResponse{}, nil).
-		Once()
-
-	mockClient.EXPECT().
-		EvalWithCapture(ctx, mockLogger.AsMockArg(), expectedEvalRequest).
-		Return(expectedResponse, nil).
-		Once()
-
-	usecase := runmatlabfile.New(mockPathValidator)
-
-	// Act
-	response, err := usecase.Execute(ctx, mockLogger, mockClient, usecaseRequest)
-
-	// Assert
-	require.NoError(t, err, "Execute should not return an error")
-	assert.Equal(t, expectedResponse, response, "Response should match expected value")
 }
 
 func TestUsecase_Execute_CaptureOutput_EvalWithCaptureError(t *testing.T) {
@@ -419,29 +497,31 @@ func TestUsecase_Execute_CaptureOutput_EvalWithCaptureError(t *testing.T) {
 	defer mockClient.AssertExpectations(t)
 
 	ctx := t.Context()
-	fileName := "file"
-	scriptDir := filepath.Join("some", "path", "to")
-	scriptPath := filepath.Join(scriptDir, fileName+".m")
-	captureOutput := true
+	scriptPath := "/some/path/to/file.m"
 	expectedError := assert.AnError
 
 	usecaseRequest := runmatlabfile.Args{
 		ScriptPath:    scriptPath,
-		CaptureOutput: captureOutput,
+		CaptureOutput: true,
 	}
 
 	expectedCdRequest := entities.FEvalRequest{
 		Function:   "cd",
-		Arguments:  []string{scriptDir},
+		Arguments:  []string{"/some/path/to"},
 		NumOutputs: 0,
 	}
 
 	expectedEvalRequest := entities.EvalRequest{
-		Code: fileName,
+		Code: "file",
 	}
 
 	mockPathValidator.EXPECT().
-		ValidateMATLABCodeFile(scriptPath).
+		HostIsWindows(ctx, mockLogger.AsMockArg(), mockClient).
+		Return(false, nil).
+		Once()
+
+	mockPathValidator.EXPECT().
+		ValidateMATLABCodeFileWithHostOS(ctx, mockLogger.AsMockArg(), mockClient, false, scriptPath).
 		Return(scriptPath, nil).
 		Once()
 

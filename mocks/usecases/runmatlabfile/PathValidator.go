@@ -5,6 +5,9 @@
 package mocks
 
 import (
+	"context"
+
+	"github.com/matlab/matlab-mcp-server/internal/entities"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -35,62 +38,158 @@ func (_m *MockPathValidator) EXPECT() *MockPathValidator_Expecter {
 	return &MockPathValidator_Expecter{mock: &_m.Mock}
 }
 
-// ValidateMATLABCodeFile provides a mock function for the type MockPathValidator
-func (_mock *MockPathValidator) ValidateMATLABCodeFile(filePath string) (string, error) {
-	ret := _mock.Called(filePath)
+// HostIsWindows provides a mock function for the type MockPathValidator
+func (_mock *MockPathValidator) HostIsWindows(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient) (bool, error) {
+	ret := _mock.Called(ctx, logger, session)
 
 	if len(ret) == 0 {
-		panic("no return value specified for ValidateMATLABCodeFile")
+		panic("no return value specified for HostIsWindows")
 	}
 
-	var r0 string
+	var r0 bool
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (string, error)); ok {
-		return returnFunc(filePath)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, entities.MATLABSessionClient) (bool, error)); ok {
+		return returnFunc(ctx, logger, session)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) string); ok {
-		r0 = returnFunc(filePath)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, entities.MATLABSessionClient) bool); ok {
+		r0 = returnFunc(ctx, logger, session)
 	} else {
-		r0 = ret.Get(0).(string)
+		r0 = ret.Get(0).(bool)
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(filePath)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, entities.Logger, entities.MATLABSessionClient) error); ok {
+		r1 = returnFunc(ctx, logger, session)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockPathValidator_ValidateMATLABCodeFile_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ValidateMATLABCodeFile'
-type MockPathValidator_ValidateMATLABCodeFile_Call struct {
+// MockPathValidator_HostIsWindows_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'HostIsWindows'
+type MockPathValidator_HostIsWindows_Call struct {
 	*mock.Call
 }
 
-// ValidateMATLABCodeFile is a helper method to define mock.On call
-//   - filePath string
-func (_e *MockPathValidator_Expecter) ValidateMATLABCodeFile(filePath interface{}) *MockPathValidator_ValidateMATLABCodeFile_Call {
-	return &MockPathValidator_ValidateMATLABCodeFile_Call{Call: _e.mock.On("ValidateMATLABCodeFile", filePath)}
+// HostIsWindows is a helper method to define mock.On call
+//   - ctx context.Context
+//   - logger entities.Logger
+//   - session entities.MATLABSessionClient
+func (_e *MockPathValidator_Expecter) HostIsWindows(ctx interface{}, logger interface{}, session interface{}) *MockPathValidator_HostIsWindows_Call {
+	return &MockPathValidator_HostIsWindows_Call{Call: _e.mock.On("HostIsWindows", ctx, logger, session)}
 }
 
-func (_c *MockPathValidator_ValidateMATLABCodeFile_Call) Run(run func(filePath string)) *MockPathValidator_ValidateMATLABCodeFile_Call {
+func (_c *MockPathValidator_HostIsWindows_Call) Run(run func(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient)) *MockPathValidator_HostIsWindows_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 entities.Logger
+		if args[1] != nil {
+			arg1 = args[1].(entities.Logger)
+		}
+		var arg2 entities.MATLABSessionClient
+		if args[2] != nil {
+			arg2 = args[2].(entities.MATLABSessionClient)
 		}
 		run(
 			arg0,
+			arg1,
+			arg2,
 		)
 	})
 	return _c
 }
 
-func (_c *MockPathValidator_ValidateMATLABCodeFile_Call) Return(s string, err error) *MockPathValidator_ValidateMATLABCodeFile_Call {
+func (_c *MockPathValidator_HostIsWindows_Call) Return(b bool, err error) *MockPathValidator_HostIsWindows_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *MockPathValidator_HostIsWindows_Call) RunAndReturn(run func(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient) (bool, error)) *MockPathValidator_HostIsWindows_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ValidateMATLABCodeFileWithHostOS provides a mock function for the type MockPathValidator
+func (_mock *MockPathValidator) ValidateMATLABCodeFileWithHostOS(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient, hostIsWindows bool, filePath string) (string, error) {
+	ret := _mock.Called(ctx, logger, session, hostIsWindows, filePath)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ValidateMATLABCodeFileWithHostOS")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, entities.MATLABSessionClient, bool, string) (string, error)); ok {
+		return returnFunc(ctx, logger, session, hostIsWindows, filePath)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, entities.Logger, entities.MATLABSessionClient, bool, string) string); ok {
+		r0 = returnFunc(ctx, logger, session, hostIsWindows, filePath)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, entities.Logger, entities.MATLABSessionClient, bool, string) error); ok {
+		r1 = returnFunc(ctx, logger, session, hostIsWindows, filePath)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockPathValidator_ValidateMATLABCodeFileWithHostOS_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ValidateMATLABCodeFileWithHostOS'
+type MockPathValidator_ValidateMATLABCodeFileWithHostOS_Call struct {
+	*mock.Call
+}
+
+// ValidateMATLABCodeFileWithHostOS is a helper method to define mock.On call
+//   - ctx context.Context
+//   - logger entities.Logger
+//   - session entities.MATLABSessionClient
+//   - hostIsWindows bool
+//   - filePath string
+func (_e *MockPathValidator_Expecter) ValidateMATLABCodeFileWithHostOS(ctx interface{}, logger interface{}, session interface{}, hostIsWindows interface{}, filePath interface{}) *MockPathValidator_ValidateMATLABCodeFileWithHostOS_Call {
+	return &MockPathValidator_ValidateMATLABCodeFileWithHostOS_Call{Call: _e.mock.On("ValidateMATLABCodeFileWithHostOS", ctx, logger, session, hostIsWindows, filePath)}
+}
+
+func (_c *MockPathValidator_ValidateMATLABCodeFileWithHostOS_Call) Run(run func(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient, hostIsWindows bool, filePath string)) *MockPathValidator_ValidateMATLABCodeFileWithHostOS_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 entities.Logger
+		if args[1] != nil {
+			arg1 = args[1].(entities.Logger)
+		}
+		var arg2 entities.MATLABSessionClient
+		if args[2] != nil {
+			arg2 = args[2].(entities.MATLABSessionClient)
+		}
+		var arg3 bool
+		if args[3] != nil {
+			arg3 = args[3].(bool)
+		}
+		var arg4 string
+		if args[4] != nil {
+			arg4 = args[4].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockPathValidator_ValidateMATLABCodeFileWithHostOS_Call) Return(s string, err error) *MockPathValidator_ValidateMATLABCodeFileWithHostOS_Call {
 	_c.Call.Return(s, err)
 	return _c
 }
 
-func (_c *MockPathValidator_ValidateMATLABCodeFile_Call) RunAndReturn(run func(filePath string) (string, error)) *MockPathValidator_ValidateMATLABCodeFile_Call {
+func (_c *MockPathValidator_ValidateMATLABCodeFileWithHostOS_Call) RunAndReturn(run func(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient, hostIsWindows bool, filePath string) (string, error)) *MockPathValidator_ValidateMATLABCodeFileWithHostOS_Call {
 	_c.Call.Return(run)
 	return _c
 }

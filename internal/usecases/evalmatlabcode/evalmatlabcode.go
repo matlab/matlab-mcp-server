@@ -16,7 +16,7 @@ type Args struct {
 }
 
 type PathValidator interface {
-	ValidateFolderPath(filePath string) (string, error)
+	ValidateFolderPath(ctx context.Context, logger entities.Logger, session entities.MATLABSessionClient, filePath string) (string, error)
 }
 
 type Usecase struct {
@@ -36,7 +36,7 @@ func (u *Usecase) Execute(ctx context.Context, sessionLogger entities.Logger, cl
 	defer sessionLogger.Debug("Exiting EvalInMATLAB Usecase")
 
 	if request.ProjectPath != "" {
-		validatedPath, err := u.pathValidator.ValidateFolderPath(request.ProjectPath)
+		validatedPath, err := u.pathValidator.ValidateFolderPath(ctx, sessionLogger, client, request.ProjectPath)
 		if err != nil {
 			sessionLogger.WithError(err).With("path", request.ProjectPath).Warn("Path validation failed")
 			return entities.EvalResponse{}, fmt.Errorf("path validation failed: %w", err)

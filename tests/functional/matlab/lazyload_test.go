@@ -52,9 +52,9 @@ func (s *LazyLoadTestSuite) TestLazyLoad_MATLABStartsOnFirstToolCall() {
 	s.True(instanceEvents[0].HasFeval("cd"), "server should have sent a cd feval to set the working directory")
 	s.True(instanceEvents[0].HasEval("disp('hello')"), "should have recorded the user eval")
 	s.Equal(
-		[]string{mockruntime.EventStarted, mockruntime.EventFeval, mockruntime.EventFeval, mockruntime.EventEval},
+		[]string{mockruntime.EventStarted, mockruntime.EventFeval, mockruntime.EventFeval, mockruntime.EventFeval, mockruntime.EventFeval, mockruntime.EventEval},
 		eventTypesExcludingInfra(instanceEvents[0]),
-		"excluding infra evals (title + correlation ID), should have exactly: started, greeting feval, cd feval, user eval",
+		"excluding infra evals (title + correlation ID), should have exactly: started, greeting feval, ispc feval, isfolder feval (project path validation), cd() feval, user eval",
 	)
 	s.Equal(expectedConnectTitleEvals, countTitleEvals(instanceEvents[0]),
 		"desktop connect should check the release to pick the title API, then read the title and write it back once each")

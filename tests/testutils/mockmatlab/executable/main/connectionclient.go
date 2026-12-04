@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -122,7 +123,7 @@ func handleEval(cancelExit context.CancelFunc, recorder *mockruntime.EventRecord
 						{
 							IsError:       false,
 							MessageFaults: nil,
-							Results:       []interface{}{request.Messages.FEval[0].Function},
+							Results:       fevalResults(request.Messages.FEval[0].Function, request.Messages.FEval[0].Arguments),
 						},
 					},
 				},
@@ -133,6 +134,23 @@ func handleEval(cancelExit context.CancelFunc, recorder *mockruntime.EventRecord
 		if err := json.NewEncoder(w).Encode(response); err != nil {
 			log.Printf("failed to encode response: %v", err)
 		}
+	}
+}
+
+func fevalResults(function string, arguments []string) []interface{} {
+	switch function {
+	case "ispc":
+		return []interface{}{runtime.GOOS == "windows"}
+	case "isfile", "isfolder":
+		if len(arguments) == 1 {
+			info, err := os.Stat(arguments[0])
+			if err == nil {
+				return []interface{}{info.IsDir() == (function == "isfolder")}
+			}
+		}
+		return []interface{}{false}
+	default:
+		return []interface{}{function}
 	}
 }
 

@@ -28,6 +28,7 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/logger"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlab/codeanalyzer"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlab/matlabrootselector"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlab/pathvalidator"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/addonmanager"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/addonmanager/installationsteps"
@@ -92,7 +93,6 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/usecases/runmatlabtestfile"
 	"github.com/matlab/matlab-mcp-server/internal/usecases/startmatlabsession"
 	"github.com/matlab/matlab-mcp-server/internal/usecases/stopmatlabsession"
-	"github.com/matlab/matlab-mcp-server/internal/usecases/utils/pathvalidator"
 	watchdog2 "github.com/matlab/matlab-mcp-server/internal/watchdog"
 	"github.com/matlab/matlab-mcp-server/internal/watchdog/processhandler"
 	client2 "github.com/matlab/matlab-mcp-server/internal/watchdog/transport/client"
@@ -165,7 +165,7 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 	startmatlabsessionTool := startmatlabsession2.New(loggerFactory, telemetryFactory, factory, startmatlabsessionUsecase)
 	stopmatlabsessionUsecase := stopmatlabsession.New(matlabManager)
 	stopmatlabsessionTool := stopmatlabsession2.New(loggerFactory, telemetryFactory, stopmatlabsessionUsecase)
-	pathValidator := pathvalidator.New(osFacade)
+	pathValidator := pathvalidator.New()
 	evalmatlabcodeUsecase := evalmatlabcode.New(pathValidator)
 	evalmatlabcodeTool := evalmatlabcode2.New(loggerFactory, telemetryFactory, factory, evalmatlabcodeUsecase, matlabManager)
 	tool2 := evalmatlabcode3.New(loggerFactory, telemetryFactory, factory, evalmatlabcodeUsecase, globalMATLAB)
