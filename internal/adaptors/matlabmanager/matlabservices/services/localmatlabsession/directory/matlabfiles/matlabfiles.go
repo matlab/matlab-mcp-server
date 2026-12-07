@@ -26,3 +26,11 @@ func (g MATLABFiles) GetAll() map[string][]byte {
 		"getOrStashExceptions.m": getOrStashExceptions,
 	}
 }
+
+func MCPEval() []byte {
+	return mcpEval
+}
+
+func GetOrStashExceptions() []byte {
+	return getOrStashExceptions
+}

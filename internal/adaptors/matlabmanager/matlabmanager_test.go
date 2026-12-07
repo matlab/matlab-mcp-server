@@ -34,7 +34,7 @@ func TestNew_HappyPath(t *testing.T) {
 	defer mockConnectionIndicator.AssertExpectations(t)
 
 	// Act
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, &mocks.MockArtefactInstaller{})
 
 	// Assert
 	assert.NotNil(t, manager, "MATLABManager should not be nil")

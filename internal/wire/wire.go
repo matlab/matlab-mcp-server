@@ -46,6 +46,7 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery/appdatadir"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/userpathartefacts"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/mcp/resources/baseresource"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/mcp/resources/codingguidelines"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/mcp/resources/plaintextlivecodegeneration"
@@ -391,6 +392,8 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 		wire.Bind(new(matlabmanager.SessionSelector), new(*sessionselector.SessionSelector)),
 		wire.Bind(new(matlabmanager.MCPClientInfoProvider), new(*clientinfostore.ClientInfoStore)),
 		wire.Bind(new(matlabmanager.ConnectionIndicator), new(*connectionindicator.ConnectionIndicator)),
+		userpathartefacts.New,
+		wire.Bind(new(matlabmanager.ArtefactInstaller), new(*userpathartefacts.Installer)),
 
 		// Connection Indicator
 		connectionindicator.New,

@@ -195,7 +195,7 @@ func TestMATLABManager_GetSessionCorrelationID_HappyPath(t *testing.T) {
 		Return(expectedCorrelationID).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, &mocks.MockArtefactInstaller{})
 
 	// Act
 	result := manager.GetSessionCorrelationID(sessionID)
@@ -234,7 +234,7 @@ func TestMATLABManager_GetSessionCorrelationID_UnknownSession_ReturnsEmpty(t *te
 		Return("").
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, &mocks.MockArtefactInstaller{})
 
 	// Act
 	result := manager.GetSessionCorrelationID(unknownSessionID)

@@ -47,6 +47,7 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/sessionselector/sessiondiscovery/appdatadir"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/userpathartefacts"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/mcp/resources/codingguidelines"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/mcp/resources/plaintextlivecodegeneration"
 	server3 "github.com/matlab/matlab-mcp-server/internal/adaptors/mcp/server"
@@ -144,7 +145,8 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 	sessionSelector := sessionselector.New(factory, sessionDiscoverer)
 	clientInfoStore := clientinfostore.New()
 	connectionIndicator := connectionindicator.New(messageCatalog)
-	matlabManager := matlabmanager.New(factory, matlabServices, store, matlabsessionclientFactory, sessionSelector, clientInfoStore, connectionIndicator)
+	installer := userpathartefacts.New()
+	matlabManager := matlabmanager.New(factory, matlabServices, store, matlabsessionclientFactory, sessionSelector, clientInfoStore, connectionIndicator, installer)
 	matlabRootSelector := matlabrootselector.New(factory, matlabManager)
 	rootStore := rootstore.New()
 	rootPathResolver := rootpathresolver.New(osFacade)

@@ -138,7 +138,13 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_HappyPath(t *t
 		Return(nil).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	mockArtefactInstaller.EXPECT().
+		Install(mock.MatchedBy(hasDeadline), mockLogger.AsMockArg(), mockSessionClient).
+		Return(mcpEvalTestFolder, nil).
+		Once()
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	var sessionID entities.SessionID
@@ -270,7 +276,13 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_PassesDiscover
 		Return(nil).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	mockArtefactInstaller.EXPECT().
+		Install(mock.MatchedBy(hasDeadline), mockLogger.AsMockArg(), mockSessionClient).
+		Return(mcpEvalTestFolder, nil).
+		Once()
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	var sessionID entities.SessionID
@@ -319,7 +331,9 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_SessionSelecto
 		Return(sessiondiscovery.DiscoveredSession{}, assert.AnError).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	sessionID, err := manager.StartMATLABSession(expectedCtx, mockLogger, entities.AttachToExistingSession{})
@@ -384,7 +398,9 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_ClientFactoryE
 		Return(nil, assert.AnError).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	sessionID, err := manager.StartMATLABSession(expectedCtx, mockLogger, entities.AttachToExistingSession{})
@@ -462,7 +478,9 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_PingFailure(t 
 		Return().
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	sessionID, err := manager.StartMATLABSession(expectedCtx, mockLogger, entities.AttachToExistingSession{})
@@ -562,7 +580,9 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_PingCutShortBy
 				Return(entities.PingResponse{IsAlive: false}).
 				Once()
 
-			manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+			mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+			defer mockArtefactInstaller.AssertExpectations(t)
+			manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 			// Act
 			sessionID, err := manager.StartMATLABSession(expectedCtx, mockLogger, entities.AttachToExistingSession{})
@@ -698,7 +718,17 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_StopSession_Re
 		Return(nil).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	mockArtefactInstaller.EXPECT().
+		Install(mock.MatchedBy(hasDeadline), mockLogger.AsMockArg(), mockSessionClient).
+		Return(mcpEvalTestFolder, nil).
+		Once()
+	mockArtefactInstaller.EXPECT().
+		Release(mock.MatchedBy(func(ctx context.Context) bool { return ctx == expectedStopCtx }), mockLogger.AsMockArg(), mockSessionClient, mcpEvalTestFolder).
+		Return(nil).
+		Once()
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	var stopErr error
@@ -767,7 +797,9 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_AlreadyAttache
 
 	// No client is created, pinged, or greeted, and nothing is added to the store.
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	sessionID, err := manager.StartMATLABSession(expectedCtx, mockLogger, entities.AttachToExistingSession{})
@@ -895,11 +927,21 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_S
 
 	// Stopping the duplicate restores the title it changed.
 	mockConnectionIndicator.EXPECT().
-		RestoreTitle(matchesBubbleCtx, mockLogger.AsMockArg(), mockSessionClient, originalTitle).
+		RestoreTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, originalTitle).
 		Return(nil).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	mockArtefactInstaller.EXPECT().
+		Install(mock.MatchedBy(hasDeadline), mockLogger.AsMockArg(), mockSessionClient).
+		Return(mcpEvalTestFolder, nil).
+		Once()
+	mockArtefactInstaller.EXPECT().
+		Release(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, mcpEvalTestFolder).
+		Return(nil).
+		Once()
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	var sessionID entities.SessionID
@@ -1035,11 +1077,21 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_D
 
 	// Stopping the duplicate restores the title it changed.
 	mockConnectionIndicator.EXPECT().
-		RestoreTitle(matchesBubbleCtx, mockLogger.AsMockArg(), mockSessionClient, originalTitle).
+		RestoreTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, originalTitle).
 		Return(nil).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	mockArtefactInstaller.EXPECT().
+		Install(mock.MatchedBy(hasDeadline), mockLogger.AsMockArg(), mockSessionClient).
+		Return(mcpEvalTestFolder, nil).
+		Once()
+	mockArtefactInstaller.EXPECT().
+		Release(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, mcpEvalTestFolder).
+		Return(nil).
+		Once()
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	var sessionID entities.SessionID
@@ -1175,11 +1227,21 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_DuplicateAdd_L
 
 	// Stopping the duplicate restores the title it changed.
 	mockConnectionIndicator.EXPECT().
-		RestoreTitle(matchesBubbleCtx, mockLogger.AsMockArg(), mockSessionClient, originalTitle).
+		RestoreTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, originalTitle).
 		Return(nil).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	mockArtefactInstaller.EXPECT().
+		Install(mock.MatchedBy(hasDeadline), mockLogger.AsMockArg(), mockSessionClient).
+		Return(mcpEvalTestFolder, nil).
+		Once()
+	mockArtefactInstaller.EXPECT().
+		Release(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, mcpEvalTestFolder).
+		Return(nil).
+		Once()
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	var sessionID entities.SessionID
@@ -1309,11 +1371,21 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_AddError_Stops
 
 	// Stopping the session that failed to add restores the title it changed.
 	mockConnectionIndicator.EXPECT().
-		RestoreTitle(matchesBubbleCtx, mockLogger.AsMockArg(), mockSessionClient, originalTitle).
+		RestoreTitle(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, originalTitle).
 		Return(nil).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	mockArtefactInstaller.EXPECT().
+		Install(mock.MatchedBy(hasDeadline), mockLogger.AsMockArg(), mockSessionClient).
+		Return(mcpEvalTestFolder, nil).
+		Once()
+	mockArtefactInstaller.EXPECT().
+		Release(ctxWithDeadline(), mockLogger.AsMockArg(), mockSessionClient, mcpEvalTestFolder).
+		Return(nil).
+		Once()
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	var sessionID entities.SessionID
@@ -1448,7 +1520,13 @@ func attachWithReread(t *testing.T, reread func(callback func(sessiondiscovery.S
 		Return(nil).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	mockArtefactInstaller.EXPECT().
+		Install(mock.MatchedBy(hasDeadline), mockLogger.AsMockArg(), mockSessionClient).
+		Return(mcpEvalTestFolder, nil).
+		Once()
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, mockArtefactInstaller)
 
 	// Act
 	var sessionID entities.SessionID
@@ -1529,7 +1607,9 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_AlreadyAttache
 		Once()
 
 	// No client is created: a collision is reported before connecting.
-	manager := matlabmanager.New(mockConfigFactory, &mocks.MockMATLABServices{}, mockSessionStore, &mocks.MockMATLABSessionClientFactory{}, mockSessionSelector, &mocks.MockMCPClientInfoProvider{}, &mocks.MockConnectionIndicator{})
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	manager := matlabmanager.New(mockConfigFactory, &mocks.MockMATLABServices{}, mockSessionStore, &mocks.MockMATLABSessionClientFactory{}, mockSessionSelector, &mocks.MockMCPClientInfoProvider{}, &mocks.MockConnectionIndicator{}, mockArtefactInstaller)
 
 	// Act
 	sessionID, err := manager.StartMATLABSession(t.Context(), mockLogger, entities.AttachToExistingSession{})
@@ -1575,7 +1655,9 @@ func TestMATLABManager_StartMATLABSession_AttachToExistingSession_AlreadyAttache
 		Once()
 
 	// No client is created: a collision is reported before connecting.
-	manager := matlabmanager.New(mockConfigFactory, &mocks.MockMATLABServices{}, mockSessionStore, &mocks.MockMATLABSessionClientFactory{}, mockSessionSelector, &mocks.MockMCPClientInfoProvider{}, &mocks.MockConnectionIndicator{})
+	mockArtefactInstaller := &mocks.MockArtefactInstaller{}
+	defer mockArtefactInstaller.AssertExpectations(t)
+	manager := matlabmanager.New(mockConfigFactory, &mocks.MockMATLABServices{}, mockSessionStore, &mocks.MockMATLABSessionClientFactory{}, mockSessionSelector, &mocks.MockMCPClientInfoProvider{}, &mocks.MockConnectionIndicator{}, mockArtefactInstaller)
 
 	// Act
 	sessionID, err := manager.StartMATLABSession(t.Context(), mockLogger, entities.AttachToExistingSession{})

@@ -24,6 +24,12 @@ const greetingTimeout = 3 * time.Second
 
 const titleTimeout = 20 * time.Second
 
+const mcpEvalInstallTimeout = 30 * time.Second
+
+const mcpEvalCheckTimeout = 5 * time.Second
+
+const attachCleanupTimeout = 10 * time.Second
+
 func (m *MATLABManager) StartMATLABSession(ctx context.Context, sessionLogger entities.Logger, startRequest entities.SessionStartRequest) (entities.SessionID, error) {
 	var zeroValue entities.SessionID
 
@@ -106,11 +112,46 @@ func (m *MATLABManager) StartMATLABSession(ctx context.Context, sessionLogger en
 			return zeroValue, ErrMATLABSessionNotAlive
 		}
 
+		// Before the install, so it still runs within the attach context: the install has its
+		// own timeout and can take longer than the attach context allows.
 		correlationID := retrieveCorrelationID(ctx, sessionLogger, sessionClient)
+
+		// Stream mcpEval into the userpath before the session is stored, so no tool call can
+		// run before it is in place. If that fails but an mcpEval already resolves on the
+		// MATLAB path, the attach continues with that copy.
+		installCtx, cancelInstall := context.WithTimeout(context.WithoutCancel(ctx), mcpEvalInstallTimeout)
+		defer cancelInstall()
+		folder, err := m.artefactInstaller.Install(installCtx, sessionLogger, sessionClient)
+		if err != nil {
+			checkCtx, cancelCheck := context.WithTimeout(context.WithoutCancel(ctx), mcpEvalCheckTimeout)
+			exists, checkErr := m.artefactInstaller.ArtefactsExist(checkCtx, sessionLogger, sessionClient)
+			cancelCheck()
+			sessionLogger.WithError(err).Error("Failed to install mcpEval into MATLAB userpath")
+			if checkErr != nil {
+				sessionLogger.WithError(checkErr).Error("Failed to check for an existing mcpEval on the MATLAB path")
+			}
+			if checkErr != nil || !exists {
+				return zeroValue, err
+			}
+			sessionLogger.Error("Continuing with the mcpEval already on the MATLAB path")
+			folder = ""
+		}
+
 		const showMATLABDesktop = true
 		gateClient, titleTask, originalTitle := m.indicateConnection(sessionLogger, sessionClient, showMATLABDesktop)
 
 		session := newMATLABSession(gateClient, discovered.Details)
+
+		// Removes the uuid folder from the MATLAB path and deletes it when the session is
+		// detached or stopped. Best effort: a failure is logged, not returned.
+		if folder != "" {
+			session.AddCleanupTaskWithContext(func(ctx context.Context, sessionLogger entities.Logger) error {
+				if err := m.artefactInstaller.Release(ctx, sessionLogger, sessionClient, folder); err != nil {
+					sessionLogger.WithError(err).Warn("failed to release mcpEval userpath folder")
+				}
+				return nil
+			})
+		}
 
 		// Externally managed session: never terminate MATLAB. On detach, restore the
 		// desktop title (if it was changed) on the raw connector and leave MATLAB
@@ -132,20 +173,26 @@ func (m *MATLABManager) StartMATLABSession(ctx context.Context, sessionLogger en
 		stopWatcher := discovered.Watcher.Start(m.sessionFileChangedCallback())
 		session.AddCleanupTask(func() error { stopWatcher(); return nil })
 
+		// The attach context may have expired during the install, so the stops below get their
+		// own bounded context. Otherwise the Release cleanup would fail and leave the folder.
+		stopUnstoredSession := func(warning string) {
+			stopCtx, cancelStop := context.WithTimeout(context.WithoutCancel(ctx), attachCleanupTimeout)
+			defer cancelStop()
+			if stopErr := session.StopSession(stopCtx, sessionLogger); stopErr != nil {
+				sessionLogger.WithError(stopErr).Warn(warning)
+			}
+		}
+
 		sessionID, added, err := m.sessionStore.Add(session, correlationID)
 		if err != nil {
 			// The session never reached the store. Stopping it restores the title and stops
 			// the watcher through its cleanup tasks.
-			if stopErr := session.StopSession(ctx, sessionLogger); stopErr != nil {
-				sessionLogger.WithError(stopErr).Warn("Failed to stop session after add error")
-			}
+			stopUnstoredSession("Failed to stop session after add error")
 			return zeroValue, err
 		}
 		if !added {
 			// Stop our duplicate, which restores the title it changed and stops its watcher.
-			if stopErr := session.StopSession(ctx, sessionLogger); stopErr != nil {
-				sessionLogger.WithError(stopErr).Warn("Failed to stop duplicate MATLAB session")
-			}
+			stopUnstoredSession("Failed to stop duplicate MATLAB session")
 			matches, err := m.storedSessionMatches(sessionID, discovered.Details)
 			if err != nil {
 				return zeroValue, err

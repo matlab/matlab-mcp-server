@@ -52,6 +52,12 @@ type ConnectionIndicator interface {
 	RestoreTitle(ctx context.Context, sessionLogger entities.Logger, client entities.MATLABSessionClient, originalTitle string) error
 }
 
+type ArtefactInstaller interface {
+	Install(ctx context.Context, logger entities.Logger, client entities.MATLABSessionClient) (string, error)
+	Release(ctx context.Context, logger entities.Logger, client entities.MATLABSessionClient, folder string) error
+	ArtefactsExist(ctx context.Context, logger entities.Logger, client entities.MATLABSessionClient) (bool, error)
+}
+
 type MATLABManager struct {
 	configFactory       ConfigFactory
 	matlabServices      MATLABServices
@@ -60,6 +66,7 @@ type MATLABManager struct {
 	sessionSelector     SessionSelector
 	clientInfoProvider  MCPClientInfoProvider
 	connectionIndicator ConnectionIndicator
+	artefactInstaller   ArtefactInstaller
 
 	matlabSessionConnectionRetryInterval time.Duration
 }
@@ -74,6 +81,7 @@ func New(
 	sessionSelector SessionSelector,
 	clientInfoProvider MCPClientInfoProvider,
 	connectionIndicator ConnectionIndicator,
+	artefactInstaller ArtefactInstaller,
 ) *MATLABManager {
 	return &MATLABManager{
 		configFactory:       configFactory,
@@ -83,6 +91,7 @@ func New(
 		sessionSelector:     sessionSelector,
 		clientInfoProvider:  clientInfoProvider,
 		connectionIndicator: connectionIndicator,
+		artefactInstaller:   artefactInstaller,
 
 		matlabSessionConnectionRetryInterval: defaultMATLABSessionConnectionRetryInterval,
 	}

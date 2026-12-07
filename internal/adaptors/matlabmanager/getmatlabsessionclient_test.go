@@ -76,7 +76,7 @@ func TestMATLABManager_GetMATLABSessionClient_HappyPath(t *testing.T) {
 		Return(entities.PingResponse{IsAlive: true}).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, &mocks.MockArtefactInstaller{})
 
 	// Act
 	client, err := manager.GetMATLABSessionClient(ctx, mockLogger, expectedSessionID)
@@ -148,7 +148,7 @@ func TestMATLABManager_GetMATLABSessionClient_Retries(t *testing.T) {
 			Return(entities.PingResponse{IsAlive: true}).
 			Once()
 
-		manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+		manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, &mocks.MockArtefactInstaller{})
 		manager.SetMATLABSessionConnectionRetryInterval(retryInterval)
 
 		// Act
@@ -240,7 +240,7 @@ func TestMATLABManager_GetMATLABSessionClient_RetryExhausted(t *testing.T) {
 			Return(nil).
 			Once()
 
-		manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+		manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, &mocks.MockArtefactInstaller{})
 		manager.SetMATLABSessionConnectionRetryInterval(retryInterval)
 
 		// Act
@@ -286,7 +286,7 @@ func TestMATLABManager_GetMATLABSessionClient_ConfigFactoryError(t *testing.T) {
 		Return(nil, messages.AnError).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, &mocks.MockArtefactInstaller{})
 
 	// Act
 	client, err := manager.GetMATLABSessionClient(ctx, mockLogger, expectedSessionID)
@@ -338,7 +338,7 @@ func TestMATLABManager_GetMATLABSessionClient_SessionStoreError(t *testing.T) {
 		Return(nil, expectedError).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator)
+	manager := matlabmanager.New(mockConfigFactory, mockMATLABServices, mockSessionStore, mockClientFactory, mockSessionSelector, mockClientInfoProvider, mockConnectionIndicator, &mocks.MockArtefactInstaller{})
 
 	// Act
 	client, err := manager.GetMATLABSessionClient(ctx, mockLogger, expectedSessionID)
@@ -422,7 +422,7 @@ func TestMATLABManager_GetMATLABSessionClient_ConcurrentExpiry_StopsSessionOnce(
 		Return(nil).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, &mocks.MockMATLABServices{}, mockSessionStore, &mocks.MockMATLABSessionClientFactory{}, mockSessionSelector, &mocks.MockMCPClientInfoProvider{}, &mocks.MockConnectionIndicator{})
+	manager := matlabmanager.New(mockConfigFactory, &mocks.MockMATLABServices{}, mockSessionStore, &mocks.MockMATLABSessionClientFactory{}, mockSessionSelector, &mocks.MockMCPClientInfoProvider{}, &mocks.MockConnectionIndicator{}, &mocks.MockArtefactInstaller{})
 	manager.SetMATLABSessionConnectionRetryInterval(retryInterval)
 
 	// Act
@@ -476,7 +476,7 @@ func TestMATLABManager_GetMATLABSessionClient_CancelledContext_ReturnsContextErr
 		Return(mockSessionClient, nil).
 		Once()
 
-	manager := matlabmanager.New(mockConfigFactory, &mocks.MockMATLABServices{}, mockSessionStore, &mocks.MockMATLABSessionClientFactory{}, mockSessionSelector, &mocks.MockMCPClientInfoProvider{}, &mocks.MockConnectionIndicator{})
+	manager := matlabmanager.New(mockConfigFactory, &mocks.MockMATLABServices{}, mockSessionStore, &mocks.MockMATLABSessionClientFactory{}, mockSessionSelector, &mocks.MockMCPClientInfoProvider{}, &mocks.MockConnectionIndicator{}, &mocks.MockArtefactInstaller{})
 	manager.SetMATLABSessionConnectionRetryInterval(5 * time.Millisecond)
 
 	ctx, cancel := context.WithCancel(t.Context())

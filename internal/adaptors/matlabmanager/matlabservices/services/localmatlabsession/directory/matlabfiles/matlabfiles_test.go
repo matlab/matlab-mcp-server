@@ -48,3 +48,27 @@ func TestMATLABFiles_GetAll_ReturnAllFiles(t *testing.T) {
 		assert.Contains(t, files, entry.Name())
 	}
 }
+
+func TestMCPEval_MatchesGetAll(t *testing.T) {
+	// Arrange
+	matlabFiles := matlabfiles.New()
+
+	// Act
+	content := matlabfiles.MCPEval()
+
+	// Assert
+	require.NotEmpty(t, content)
+	assert.Equal(t, matlabFiles.GetAll()["mcpEval.m"], content)
+}
+
+func TestGetOrStashExceptions_MatchesGetAll(t *testing.T) {
+	// Arrange
+	matlabFiles := matlabfiles.New()
+
+	// Act
+	content := matlabfiles.GetOrStashExceptions()
+
+	// Assert
+	require.NotEmpty(t, content)
+	assert.Equal(t, matlabFiles.GetAll()["getOrStashExceptions.m"], content)
+}

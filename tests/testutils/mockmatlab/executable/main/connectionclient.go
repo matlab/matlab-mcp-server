@@ -27,7 +27,8 @@ func startConnectorServer(ctx context.Context, sessionDir, basePath, apiKey stri
 
 	mux := http.NewServeMux()
 	routePrefix := strings.TrimSuffix(basePath, "/")
-	mux.HandleFunc(routePrefix+"/messageservice/json/secure", makeHandler(apiKey, handleEval(cancelExit, recorder)))
+	userpathDir := filepath.Join(sessionDir, "userpath")
+	mux.HandleFunc(routePrefix+"/messageservice/json/secure", makeHandler(apiKey, handleEval(cancelExit, recorder, userpathDir)))
 	mux.HandleFunc(routePrefix+"/messageservice/json/state", makeHandler(apiKey, handleState))
 
 	listener, err := tls.Listen("tcp", "127.0.0.1:0", tlsCfg)
@@ -80,7 +81,7 @@ func makeHandler(apiKey string, next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-func handleEval(cancelExit context.CancelFunc, recorder *mockruntime.EventRecorder) http.HandlerFunc {
+func handleEval(cancelExit context.CancelFunc, recorder *mockruntime.EventRecorder, userpathDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
 		if err != nil {
@@ -123,7 +124,7 @@ func handleEval(cancelExit context.CancelFunc, recorder *mockruntime.EventRecord
 						{
 							IsError:       false,
 							MessageFaults: nil,
-							Results:       fevalResults(request.Messages.FEval[0].Function, request.Messages.FEval[0].Arguments),
+							Results:       fevalResults(userpathDir, request.Messages.FEval[0].Function, request.Messages.FEval[0].Arguments),
 						},
 					},
 				},
@@ -137,7 +138,7 @@ func handleEval(cancelExit context.CancelFunc, recorder *mockruntime.EventRecord
 	}
 }
 
-func fevalResults(function string, arguments []string) []interface{} {
+func fevalResults(userpathDir, function string, arguments []string) []interface{} {
 	switch function {
 	case "ispc":
 		return []interface{}{runtime.GOOS == "windows"}
@@ -149,7 +150,15 @@ func fevalResults(function string, arguments []string) []interface{} {
 			}
 		}
 		return []interface{}{false}
+	case "userpath":
+		return []interface{}{userpathDir}
+	case "mkdir":
+		return []interface{}{len(arguments) == 1 && os.MkdirAll(arguments[0], 0o750) == nil}
 	default:
+		// The userpath installer replies with the folder it installed into, its first argument.
+		if strings.HasPrefix(function, "installMCPFunctions_") && len(arguments) > 0 {
+			return []interface{}{arguments[0]}
+		}
 		return []interface{}{function}
 	}
 }
