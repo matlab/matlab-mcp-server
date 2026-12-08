@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./README.md
 - Branch: main
-- Commit: 659e225db68cda8b143b9c8bcf4d2b1b38d4116d
+- Commit: 0ecb0da699580c9ab44a3760f37f760ea9a14197
 -->
 
 # MATLAB MCP Server
@@ -139,6 +139,18 @@ codex mcp add matlab -- /fullpath/to/matlab-mcp-server-binary --initial-working-
 > command = 'C:\fullpath\to\matlab-mcp-server-windows-x64.exe'
 > args = []
 > env_vars = ["WINDIR"]
+> ```
+
+> [!NOTE]
+> **Linux ユーザー:** Codex は `DISPLAY` 環境変数を転送しません。MCP サーバーが MATLAB を起動するときに MATLAB デスクトップと Figure ウィンドウを表示するには、この変数が必要です。この変数がないと、コードは実行されても MATLAB のウィンドウは表示されません。
+>
+> この変数を追加するには、`~/.codex/config.toml` にある Codex 構成ファイルを開き、`[mcp_servers.matlab]` セクションに `env_vars = ["DISPLAY"]` を追加します。
+>
+> ```toml
+> [mcp_servers.matlab]
+> command = "/fullpath/to/matlab-mcp-server-linux-x64"
+> args = []
+> env_vars = ["DISPLAY"]
 > ```
 
 ## 引数

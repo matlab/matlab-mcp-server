@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./README.md
 - Branch: main
-- Commit: 659e225db68cda8b143b9c8bcf4d2b1b38d4116d
+- Commit: 0ecb0da699580c9ab44a3760f37f760ea9a14197
 -->
 
 # MATLAB MCP Server
@@ -139,6 +139,18 @@ codex mcp add matlab -- /fullpath/to/matlab-mcp-server-binary --initial-working-
 > command = 'C:\fullpath\to\matlab-mcp-server-windows-x64.exe'
 > args = []
 > env_vars = ["WINDIR"]
+> ```
+
+> [!NOTE]
+> **Linux 用户:** Codex 不会转发环境变量 `DISPLAY`，而 MCP 服务器启动 MATLAB 时需要该变量才能显示 MATLAB 桌面和图窗。如果没有该变量，尽管您的代码仍会运行，但不会显示任何 MATLAB 窗口。
+>
+> 要添加此变量，请打开位于 `~/.codex/config.toml` 的 Codex 配置文件，并将 `env_vars = ["DISPLAY"]` 添加到 `[mcp_servers.matlab]` 部分:
+>
+> ```toml
+> [mcp_servers.matlab]
+> command = "/fullpath/to/matlab-mcp-server-linux-x64"
+> args = []
+> env_vars = ["DISPLAY"]
 > ```
 
 ## 参量
