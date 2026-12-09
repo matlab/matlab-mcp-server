@@ -110,7 +110,7 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 	selectorSelector := selector.New(serverDefinition, messageCatalog)
 	parserParser := parser.New(osFacade, selectorSelector, serverDefinition)
 	buildInfo := buildinfo.New(osFacade)
-	factory := config.NewFactory(parserParser, osFacade, buildInfo)
+	factory := config.NewFactory(parserParser, osFacade, buildInfo, messageCatalog)
 	filesFactory := files.NewFactory(osFacade)
 	directoryFactory := directory.NewFactory(factory, filesFactory, osFacade)
 	loggerFactory := logger.NewFactory(factory, directoryFactory, filesFactory, osFacade)

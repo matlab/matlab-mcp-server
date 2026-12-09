@@ -22,6 +22,10 @@ type BuildInfo interface {
 	FullVersion() string
 }
 
+type MessageCatalog interface {
+	Get(key messages.MessageKey) string
+}
+
 type GenericConfig interface {
 	Get(key string) (any, messages.Error)
 }
@@ -67,26 +71,28 @@ type Config interface {
 }
 
 type Factory struct {
-	parser    Parser
-	osLayer   OSLayer
-	buildInfo BuildInfo
+	parser         Parser
+	osLayer        OSLayer
+	buildInfo      BuildInfo
+	messageCatalog MessageCatalog
 
 	initOnce       sync.Once
 	initError      messages.Error
 	configInstance *config
 }
 
-func NewFactory(parser Parser, osLayer OSLayer, buildInfo BuildInfo) *Factory {
+func NewFactory(parser Parser, osLayer OSLayer, buildInfo BuildInfo, messageCatalog MessageCatalog) *Factory {
 	return &Factory{
-		parser:    parser,
-		osLayer:   osLayer,
-		buildInfo: buildInfo,
+		parser:         parser,
+		osLayer:        osLayer,
+		buildInfo:      buildInfo,
+		messageCatalog: messageCatalog,
 	}
 }
 
 func (f *Factory) Config() (Config, messages.Error) {
 	f.initOnce.Do(func() {
-		configInstance, err := newConfig(f.osLayer, f.parser, f.buildInfo)
+		configInstance, err := newConfig(f.osLayer, f.parser, f.buildInfo, f.messageCatalog)
 		if err != nil {
 			f.initError = err
 			return

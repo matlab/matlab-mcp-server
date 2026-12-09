@@ -247,14 +247,6 @@ func (s *ExistingDiscoverySessionTestSuite) TestProxySession_MATLABRestartsBehin
 
 // --- Session Helpers ---
 
-func (s *ExistingDiscoverySessionTestSuite) startDiscoverableMockMATLAB() *mockmatlab.Session {
-	s.T().Helper()
-	matlabSession := s.startMockMATLAB()
-	_, err := matlabSession.ShareMATLABSession(s.testHome)
-	s.Require().NoError(err, "should share MATLAB session for discovery")
-	return matlabSession
-}
-
 func (s *ExistingDiscoverySessionTestSuite) shareMockMATLABIn(matlabSession *mockmatlab.Session, sessionDir, fileName string, fields map[string]any) string {
 	s.T().Helper()
 	path, err := matlabSession.ShareMATLABSessionIn(sessionDir, fileName, fields)

@@ -8,6 +8,6 @@ import (
 
 const RedactedValue = redactedValue
 
-func NewConfig(osLayer OSLayer, parser Parser, buildInfo BuildInfo) (*config, messages.Error) {
-	return newConfig(osLayer, parser, buildInfo)
+func NewConfig(osLayer OSLayer, parser Parser, buildInfo BuildInfo, messageCatalog MessageCatalog) (*config, messages.Error) {
+	return newConfig(osLayer, parser, buildInfo, messageCatalog)
 }

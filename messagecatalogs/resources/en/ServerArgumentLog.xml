@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 The MathWorks, Inc. -->
+<rsccat version="1.0" locale="en_US" product="matlab-mcp-server">
+    <message>
+        <entry key="IgnoredSessionModeForConnectionDetails">Ignored --{0}={1}: MW_MCP_SERVER_MATLAB_SESSION_CONNECTION_DETAILS is set, so the server will connect to an existing MATLAB session instead of starting a new one</entry>
+        <entry key="IgnoredLaunchArgumentWhenAttaching">Ignored --{0}={1}: the server will connect to an existing MATLAB session shared with the server</entry>
+    </message>
+</rsccat>

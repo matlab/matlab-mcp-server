@@ -61,8 +61,8 @@ func (r *EventRecorder) RecordEval(code string) {
 	r.record(Event{Type: EventEval, Code: code})
 }
 
-func (r *EventRecorder) RecordFeval(function string) {
-	r.record(Event{Type: EventFeval, Function: function})
+func (r *EventRecorder) RecordFeval(function string, code string) {
+	r.record(Event{Type: EventFeval, Function: function, Code: code})
 }
 
 func (r *EventRecorder) RecordExitRequested() {

@@ -66,6 +66,14 @@ func (s *ExistingMATLABSessionTestSuite) startMockMATLABWithConfig(cfg mockmatla
 	return matlabSession
 }
 
+func (s *ExistingMATLABSessionTestSuite) startDiscoverableMockMATLAB() *mockmatlab.Session {
+	s.T().Helper()
+	matlabSession := s.startMockMATLAB()
+	_, err := matlabSession.ShareMATLABSession(s.testHome)
+	s.Require().NoError(err, "should share MATLAB session for discovery")
+	return matlabSession
+}
+
 // --- Polling Helpers ---
 
 func (s *ExistingMATLABSessionTestSuite) waitForServerLog(session *mcpclient.LoggedSession, substr string, timeout time.Duration) {

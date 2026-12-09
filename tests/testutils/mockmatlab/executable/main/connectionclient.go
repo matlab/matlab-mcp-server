@@ -21,6 +21,18 @@ import (
 	"github.com/matlab/matlab-mcp-server/tests/testutils/mockmatlab/mockruntime"
 )
 
+const captureEvalFunction = "matlab_mcp.mcpEval"
+
+type capturedOutputEntry struct {
+	Type    string                `json:"type"`
+	Content capturedOutputContent `json:"content"`
+}
+
+type capturedOutputContent struct {
+	Name string `json:"name"`
+	Text string `json:"text"`
+}
+
 func startConnectorServer(ctx context.Context, sessionDir, basePath, apiKey string, tlsCfg *tls.Config, recorder *mockruntime.EventRecorder) error {
 	ctx, cancelExit := context.WithCancel(ctx)
 	defer cancelExit()
@@ -117,14 +129,19 @@ func handleEval(cancelExit context.CancelFunc, recorder *mockruntime.EventRecord
 		}
 
 		if len(request.Messages.FEval) > 0 {
-			recorder.RecordFeval(request.Messages.FEval[0].Function)
+			feval := request.Messages.FEval[0]
+			evaluatedCode := ""
+			if feval.Function == captureEvalFunction && len(feval.Arguments) == 1 {
+				evaluatedCode = feval.Arguments[0]
+			}
+			recorder.RecordFeval(feval.Function, evaluatedCode)
 			response = connectionclient.ConnectorPayload{
 				Messages: connectionclient.ConnectorMessage{
 					FevalResponse: []connectionclient.FevalResponseMessage{
 						{
 							IsError:       false,
 							MessageFaults: nil,
-							Results:       fevalResults(userpathDir, request.Messages.FEval[0].Function, request.Messages.FEval[0].Arguments),
+							Results:       fevalResults(userpathDir, feval.Function, feval.Arguments),
 						},
 					},
 				},
@@ -154,6 +171,24 @@ func fevalResults(userpathDir, function string, arguments []string) []interface{
 		return []interface{}{userpathDir}
 	case "mkdir":
 		return []interface{}{len(arguments) == 1 && os.MkdirAll(arguments[0], 0o750) == nil}
+	case captureEvalFunction:
+		if len(arguments) != 1 {
+			return []interface{}{""}
+		}
+		capturedOutput, err := json.Marshal([]capturedOutputEntry{
+			{
+				Type: "stream",
+				Content: capturedOutputContent{
+					Name: "stdout",
+					Text: arguments[0],
+				},
+			},
+		})
+		if err != nil {
+			log.Printf("failed to encode captured output: %v", err)
+			return []interface{}{""}
+		}
+		return []interface{}{string(capturedOutput)}
 	default:
 		// The userpath installer replies with the folder it installed into, its first argument.
 		if strings.HasPrefix(function, "installMCPFunctions_") && len(arguments) > 0 {

@@ -51,6 +51,10 @@ func defaultParameters() []entities.Parameter {
 	}
 }
 
+func catalogTemplate(key messages.MessageKey) string {
+	return messages.NewCatalog(messages.Locale_en_US).Get(key)
+}
+
 func configDefaultParsedArgs() map[string]any {
 	result := make(map[string]any)
 	for _, p := range defaultParameters() {
@@ -106,6 +110,9 @@ func TestNewConfig_InvalidParameterType(t *testing.T) {
 			mockBuildInfo := &configmocks.MockBuildInfo{}
 			defer mockBuildInfo.AssertExpectations(t)
 
+			mockMessageCatalog := &configmocks.MockMessageCatalog{}
+			defer mockMessageCatalog.AssertExpectations(t)
+
 			programName := "testprocess"
 			args := []string{programName}
 
@@ -125,7 +132,7 @@ func TestNewConfig_InvalidParameterType(t *testing.T) {
 			expectedError := messages.New_StartupErrors_InvalidParameterType_Error(tc.key, tc.expectedType)
 
 			// Act
-			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 			// Assert
 			require.Equal(t, expectedError, err)
@@ -174,6 +181,9 @@ func TestNewConfig_MissingParameter(t *testing.T) {
 			mockBuildInfo := &configmocks.MockBuildInfo{}
 			defer mockBuildInfo.AssertExpectations(t)
 
+			mockMessageCatalog := &configmocks.MockMessageCatalog{}
+			defer mockMessageCatalog.AssertExpectations(t)
+
 			programName := "testprocess"
 			args := []string{programName}
 
@@ -193,7 +203,7 @@ func TestNewConfig_MissingParameter(t *testing.T) {
 			expectedError := messages.New_StartupErrors_InvalidParameterKey_Error(parameter.GetID())
 
 			// Act
-			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 			// Assert
 			require.Equal(t, expectedError, err)
@@ -213,6 +223,9 @@ func TestNewConfig_ParseError(t *testing.T) {
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	programName := "testprocess"
 	args := []string{programName}
 
@@ -227,7 +240,7 @@ func TestNewConfig_ParseError(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.ErrorIs(t, err, messages.AnError)
@@ -244,6 +257,9 @@ func TestNewConfig_InvalidLogLevel(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -265,7 +281,7 @@ func TestNewConfig_InvalidLogLevel(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.Equal(t, expectedError, err)
@@ -282,6 +298,9 @@ func TestNewConfig_InvalidDisplayMode(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -303,7 +322,7 @@ func TestNewConfig_InvalidDisplayMode(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.Equal(t, expectedError, err)
@@ -320,6 +339,9 @@ func TestNewConfig_InvalidMATLABSessionMode(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -341,7 +363,7 @@ func TestNewConfig_InvalidMATLABSessionMode(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.Equal(t, expectedError, err)
@@ -358,6 +380,9 @@ func TestConfig_ExtensionFiles_ExpandsPathSeparator(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -380,7 +405,7 @@ func TestConfig_ExtensionFiles_ExpandsPathSeparator(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -397,6 +422,9 @@ func TestConfig_ExtensionFiles_MultipleEntriesWithSeparators(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -420,7 +448,7 @@ func TestConfig_ExtensionFiles_MultipleEntriesWithSeparators(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -437,6 +465,9 @@ func TestConfig_ExtensionFiles_SingleEntryWithoutSeparator(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -457,7 +488,7 @@ func TestConfig_ExtensionFiles_SingleEntryWithoutSeparator(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -474,6 +505,9 @@ func TestConfig_ExtensionFiles_NilInput(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -492,7 +526,7 @@ func TestConfig_ExtensionFiles_NilInput(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -509,6 +543,9 @@ func TestConfig_Version_HappyPath(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -531,7 +568,7 @@ func TestConfig_Version_HappyPath(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 	require.NoError(t, err)
 
 	version := cfg.Version()
@@ -551,6 +588,9 @@ func TestConfig_SpecifiedParameters_HappyPath(t *testing.T) {
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	programName := "testprocess"
 	args := []string{programName}
 	expectedSpecifiedParameters := []string{"DisableTelemetry", "LogLevel"}
@@ -566,7 +606,7 @@ func TestConfig_SpecifiedParameters_HappyPath(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 	require.NoError(t, err)
 
 	result := cfg.SpecifiedParameters()
@@ -586,6 +626,9 @@ func TestConfig_InitializeMATLABOnStartup_DisabledWhenNotSingleSession(t *testin
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	programName := "testprocess"
 	args := []string{programName}
 
@@ -604,7 +647,7 @@ func TestConfig_InitializeMATLABOnStartup_DisabledWhenNotSingleSession(t *testin
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -621,6 +664,9 @@ func TestConfig_ShouldShowMATLABDesktop_DefaultsToNoDesktopInInstallAddOnMode(t 
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -639,7 +685,7 @@ func TestConfig_ShouldShowMATLABDesktop_DefaultsToNoDesktopInInstallAddOnMode(t 
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -667,6 +713,9 @@ func TestNewConfig_MATLABSessionConnectionTimeout_FallsBackToDefaultWhenNotPosit
 			mockBuildInfo := &configmocks.MockBuildInfo{}
 			defer mockBuildInfo.AssertExpectations(t)
 
+			mockMessageCatalog := &configmocks.MockMessageCatalog{}
+			defer mockMessageCatalog.AssertExpectations(t)
+
 			programName := "testprocess"
 			args := []string{programName}
 
@@ -685,7 +734,7 @@ func TestNewConfig_MATLABSessionConnectionTimeout_FallsBackToDefaultWhenNotPosit
 				Once()
 
 			// Act
-			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 			// Assert
 			require.NoError(t, err)
@@ -704,6 +753,9 @@ func TestNewConfig_MATLABSessionDiscoveryTimeout_FallsBackToDefaultWhenNegative(
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -724,7 +776,7 @@ func TestNewConfig_MATLABSessionDiscoveryTimeout_FallsBackToDefaultWhenNegative(
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -741,6 +793,9 @@ func TestNewConfig_MATLABSessionDiscoveryTimeout_ZeroIsValid(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -760,7 +815,7 @@ func TestNewConfig_MATLABSessionDiscoveryTimeout_ZeroIsValid(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -788,6 +843,9 @@ func TestNewConfig_EmbeddedConnectorDetailsTimeout_FallsBackToDefaultWhenNotPosi
 			mockBuildInfo := &configmocks.MockBuildInfo{}
 			defer mockBuildInfo.AssertExpectations(t)
 
+			mockMessageCatalog := &configmocks.MockMessageCatalog{}
+			defer mockMessageCatalog.AssertExpectations(t)
+
 			programName := "testprocess"
 			args := []string{programName}
 
@@ -806,7 +864,7 @@ func TestNewConfig_EmbeddedConnectorDetailsTimeout_FallsBackToDefaultWhenNotPosi
 				Once()
 
 			// Act
-			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 			// Assert
 			require.NoError(t, err)
@@ -836,6 +894,9 @@ func TestNewConfig_TelemetryCollectionInterval_FallsBackToDefaultWhenNotPositive
 			mockBuildInfo := &configmocks.MockBuildInfo{}
 			defer mockBuildInfo.AssertExpectations(t)
 
+			mockMessageCatalog := &configmocks.MockMessageCatalog{}
+			defer mockMessageCatalog.AssertExpectations(t)
+
 			programName := "testprocess"
 			args := []string{programName}
 
@@ -854,7 +915,7 @@ func TestNewConfig_TelemetryCollectionInterval_FallsBackToDefaultWhenNotPositive
 				Once()
 
 			// Act
-			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 			// Assert
 			require.NoError(t, err)
@@ -914,6 +975,9 @@ func TestConfig_RecordToLogger_HappyPath(t *testing.T) {
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	programName := "testprocess"
 	args := []string{programName}
 
@@ -926,7 +990,7 @@ func TestConfig_RecordToLogger_HappyPath(t *testing.T) {
 		Return(args).
 		Once()
 
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 	require.NoError(t, err)
 
 	testLogger := testutils.NewInspectableLogger()
@@ -959,6 +1023,9 @@ func TestConfig_RecordToLogger_OmitsParametersNotRecordedToLog(t *testing.T) {
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	programName := "testprocess"
 	args := []string{programName}
 
@@ -977,7 +1044,7 @@ func TestConfig_RecordToLogger_OmitsParametersNotRecordedToLog(t *testing.T) {
 		Return(parameters, parsedArgs, []string{}, nil).
 		Once()
 
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 	require.NoError(t, err)
 
 	testLogger := testutils.NewInspectableLogger()
@@ -1002,56 +1069,214 @@ func TestConfig_RecordToLogger_OmitsParametersNotRecordedToLog(t *testing.T) {
 	}
 }
 
-func TestNewConfig_ExistingSessionMode_DisallowedParameter(t *testing.T) {
-	disallowedParameters := []entities.Parameter{
-		defaultparameters.PreferredLocalMATLABRoot(),
-		defaultparameters.PreferredMATLABStartingDirectory(),
-		defaultparameters.MATLABDisplayMode(),
+func TestNewConfig_ExistingSessionMode_UsesDisplayMode(t *testing.T) {
+	// Arrange
+	mockOSLayer := &configmocks.MockOSLayer{}
+	defer mockOSLayer.AssertExpectations(t)
+
+	mockParser := &configmocks.MockParser{}
+	defer mockParser.AssertExpectations(t)
+
+	mockBuildInfo := &configmocks.MockBuildInfo{}
+	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
+	programName := "testprocess"
+	args := []string{programName}
+
+	parsedArgs := configDefaultParsedArgs()
+	parsedArgs[defaultparameters.MATLABSessionMode().GetID()] = string(entities.MATLABSessionModeExisting)
+	parsedArgs[defaultparameters.MATLABDisplayMode().GetID()] = string(entities.DisplayModeNoDesktop)
+
+	specifiedParameters := []string{
+		defaultparameters.MATLABSessionMode().GetID(),
+		defaultparameters.MATLABDisplayMode().GetID(),
 	}
 
-	for _, param := range disallowedParameters {
-		t.Run(param.GetID(), func(t *testing.T) {
-			// Arrange
-			mockOSLayer := &configmocks.MockOSLayer{}
-			defer mockOSLayer.AssertExpectations(t)
+	mockOSLayer.EXPECT().
+		Args().
+		Return(args).
+		Once()
 
-			mockParser := &configmocks.MockParser{}
-			defer mockParser.AssertExpectations(t)
+	mockParser.EXPECT().
+		Parse(args[1:]).
+		Return([]entities.Parameter{}, parsedArgs, specifiedParameters, nil).
+		Once()
 
-			mockBuildInfo := &configmocks.MockBuildInfo{}
-			defer mockBuildInfo.AssertExpectations(t)
+	// Act
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
-			programName := "testprocess"
-			args := []string{programName}
+	// Assert
+	require.NoError(t, err)
+	assert.False(t, cfg.ShouldShowMATLABDesktop())
+}
 
-			parsedArgs := configDefaultParsedArgs()
-			parsedArgs[defaultparameters.MATLABSessionMode().GetID()] = string(entities.MATLABSessionModeExisting)
+func TestConfig_RecordToLogger_ExistingSessionMode_DoesNotWarnForDisplayMode(t *testing.T) {
+	// Arrange
+	mockOSLayer := &configmocks.MockOSLayer{}
+	defer mockOSLayer.AssertExpectations(t)
 
-			specifiedParameters := []string{param.GetID()}
+	mockParser := &configmocks.MockParser{}
+	defer mockParser.AssertExpectations(t)
 
-			mockOSLayer.EXPECT().
-				Args().
-				Return(args).
-				Once()
+	mockBuildInfo := &configmocks.MockBuildInfo{}
+	defer mockBuildInfo.AssertExpectations(t)
 
-			mockParser.EXPECT().
-				Parse(args[1:]).
-				Return([]entities.Parameter{}, parsedArgs, specifiedParameters, nil).
-				Once()
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
-			expectedError := messages.New_StartupErrors_ArgumentNotAllowedInSessionMode_Error(
-				param.GetFlagName(),
-				string(entities.MATLABSessionModeExisting),
-			)
+	mockLogger := testutils.NewInspectableLogger()
 
-			// Act
-			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	programName := "testprocess"
+	args := []string{programName}
 
-			// Assert
-			require.Equal(t, expectedError, err)
-			assert.Nil(t, cfg)
-		})
+	parsedArgs := configDefaultParsedArgs()
+	parsedArgs[defaultparameters.MATLABSessionMode().GetID()] = string(entities.MATLABSessionModeExisting)
+	parsedArgs[defaultparameters.MATLABDisplayMode().GetID()] = string(entities.DisplayModeNoDesktop)
+
+	specifiedParameters := []string{
+		defaultparameters.MATLABSessionMode().GetID(),
+		defaultparameters.MATLABDisplayMode().GetID(),
 	}
+
+	mockOSLayer.EXPECT().
+		Args().
+		Return(args).
+		Once()
+
+	mockParser.EXPECT().
+		Parse(args[1:]).
+		Return([]entities.Parameter{}, parsedArgs, specifiedParameters, nil).
+		Once()
+
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
+	require.NoError(t, err)
+
+	// Act
+	cfg.RecordToLogger(mockLogger)
+
+	// Assert
+	assert.Empty(t, mockLogger.WarnLogs())
+}
+
+func TestConfig_RecordToLogger_ExistingSessionMode_WarnsThatMATLABRootIsIgnored(t *testing.T) {
+	// Arrange
+	mockOSLayer := &configmocks.MockOSLayer{}
+	defer mockOSLayer.AssertExpectations(t)
+
+	mockParser := &configmocks.MockParser{}
+	defer mockParser.AssertExpectations(t)
+
+	mockBuildInfo := &configmocks.MockBuildInfo{}
+	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
+	mockLogger := testutils.NewInspectableLogger()
+
+	programName := "testprocess"
+	args := []string{programName}
+
+	expectedMATLABRoot := filepath.Join("usr", "local", "MATLAB")
+
+	parsedArgs := configDefaultParsedArgs()
+	parsedArgs[defaultparameters.MATLABSessionMode().GetID()] = string(entities.MATLABSessionModeExisting)
+	parsedArgs[defaultparameters.PreferredLocalMATLABRoot().GetID()] = expectedMATLABRoot
+
+	specifiedParameters := []string{
+		defaultparameters.MATLABSessionMode().GetID(),
+		defaultparameters.PreferredLocalMATLABRoot().GetID(),
+	}
+
+	expectedWarnLogs := testutils.InspectableLogs{
+		"Ignored --matlab-root=" + expectedMATLABRoot + ": the server will connect to an existing MATLAB session shared with the server": {},
+	}
+
+	mockMessageCatalog.EXPECT().
+		Get(messages.ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching).
+		Return(catalogTemplate(messages.ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching)).
+		Once()
+
+	mockOSLayer.EXPECT().
+		Args().
+		Return(args).
+		Once()
+
+	mockParser.EXPECT().
+		Parse(args[1:]).
+		Return([]entities.Parameter{}, parsedArgs, specifiedParameters, nil).
+		Once()
+
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
+	require.NoError(t, err)
+
+	// Act
+	cfg.RecordToLogger(mockLogger)
+
+	// Assert
+	require.Equal(t, expectedWarnLogs, mockLogger.WarnLogs())
+}
+
+func TestConfig_RecordToLogger_ExistingSessionMode_WarnsThatInitialWorkingFolderIsIgnored(t *testing.T) {
+	// Arrange
+	mockOSLayer := &configmocks.MockOSLayer{}
+	defer mockOSLayer.AssertExpectations(t)
+
+	mockParser := &configmocks.MockParser{}
+	defer mockParser.AssertExpectations(t)
+
+	mockBuildInfo := &configmocks.MockBuildInfo{}
+	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
+	mockLogger := testutils.NewInspectableLogger()
+
+	programName := "testprocess"
+	args := []string{programName}
+
+	expectedInitialWorkingFolder := filepath.Join("home", "user", "work")
+
+	parsedArgs := configDefaultParsedArgs()
+	parsedArgs[defaultparameters.MATLABSessionMode().GetID()] = string(entities.MATLABSessionModeExisting)
+	parsedArgs[defaultparameters.PreferredMATLABStartingDirectory().GetID()] = expectedInitialWorkingFolder
+
+	specifiedParameters := []string{
+		defaultparameters.MATLABSessionMode().GetID(),
+		defaultparameters.PreferredMATLABStartingDirectory().GetID(),
+	}
+
+	expectedWarnLogs := testutils.InspectableLogs{
+		"Ignored --initial-working-folder=" + expectedInitialWorkingFolder + ": the server will connect to an existing MATLAB session shared with the server": {},
+	}
+
+	mockMessageCatalog.EXPECT().
+		Get(messages.ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching).
+		Return(catalogTemplate(messages.ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching)).
+		Once()
+
+	mockOSLayer.EXPECT().
+		Args().
+		Return(args).
+		Once()
+
+	mockParser.EXPECT().
+		Parse(args[1:]).
+		Return([]entities.Parameter{}, parsedArgs, specifiedParameters, nil).
+		Once()
+
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
+	require.NoError(t, err)
+
+	// Act
+	cfg.RecordToLogger(mockLogger)
+
+	// Assert
+	require.Equal(t, expectedWarnLogs, mockLogger.WarnLogs())
 }
 
 func TestNewConfig_ExistingSessionMode_AllowedWithoutSpecifiedParameters(t *testing.T) {
@@ -1064,6 +1289,9 @@ func TestNewConfig_ExistingSessionMode_AllowedWithoutSpecifiedParameters(t *test
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -1082,7 +1310,7 @@ func TestNewConfig_ExistingSessionMode_AllowedWithoutSpecifiedParameters(t *test
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -1111,6 +1339,9 @@ func TestNewConfig_ValidMATLABSessionModes(t *testing.T) {
 			mockBuildInfo := &configmocks.MockBuildInfo{}
 			defer mockBuildInfo.AssertExpectations(t)
 
+			mockMessageCatalog := &configmocks.MockMessageCatalog{}
+			defer mockMessageCatalog.AssertExpectations(t)
+
 			programName := "testprocess"
 			args := []string{programName}
 
@@ -1128,7 +1359,7 @@ func TestNewConfig_ValidMATLABSessionModes(t *testing.T) {
 				Once()
 
 			// Act
-			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+			cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 			// Assert
 			require.NoError(t, err)
@@ -1147,6 +1378,9 @@ func TestNewConfig_AutoSessionMode_InfersExistingWhenConnectionDetailsSpecified(
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -1167,14 +1401,14 @@ func TestNewConfig_AutoSessionMode_InfersExistingWhenConnectionDetailsSpecified(
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
 	assert.Equal(t, entities.MATLABSessionModeExisting, cfg.MATLABSessionMode())
 }
 
-func TestNewConfig_AutoSessionMode_InferredExistingRejectsDisallowedParameters(t *testing.T) {
+func TestNewConfig_AutoSessionMode_InferredExistingUsesDisplayMode(t *testing.T) {
 	// Arrange
 	mockOSLayer := &configmocks.MockOSLayer{}
 	defer mockOSLayer.AssertExpectations(t)
@@ -1185,12 +1419,15 @@ func TestNewConfig_AutoSessionMode_InferredExistingRejectsDisallowedParameters(t
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	programName := "testprocess"
 	args := []string{programName}
 
 	parsedArgs := configDefaultParsedArgs()
 	parsedArgs[defaultparameters.MATLABSessionConnectionDetails().GetID()] = `{"port":31515}`
-	parsedArgs[defaultparameters.MATLABDisplayMode().GetID()] = string(entities.DisplayModeDesktop)
+	parsedArgs[defaultparameters.MATLABDisplayMode().GetID()] = string(entities.DisplayModeNoDesktop)
 
 	specifiedParameters := []string{
 		defaultparameters.MATLABSessionConnectionDetails().GetID(),
@@ -1207,17 +1444,13 @@ func TestNewConfig_AutoSessionMode_InferredExistingRejectsDisallowedParameters(t
 		Return([]entities.Parameter{}, parsedArgs, specifiedParameters, nil).
 		Once()
 
-	expectedError := messages.New_StartupErrors_ArgumentNotAllowedInSessionMode_Error(
-		defaultparameters.MATLABDisplayMode().GetFlagName(),
-		string(entities.MATLABSessionModeExisting),
-	)
-
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
-	require.Equal(t, expectedError, err)
-	assert.Nil(t, cfg)
+	require.NoError(t, err)
+	assert.Equal(t, entities.MATLABSessionModeExisting, cfg.MATLABSessionMode())
+	assert.False(t, cfg.ShouldShowMATLABDesktop())
 }
 
 func TestNewConfig_ConnectionDetailsAllowedInAutoSessionMode(t *testing.T) {
@@ -1230,6 +1463,9 @@ func TestNewConfig_ConnectionDetailsAllowedInAutoSessionMode(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -1254,7 +1490,7 @@ func TestNewConfig_ConnectionDetailsAllowedInAutoSessionMode(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -1262,7 +1498,7 @@ func TestNewConfig_ConnectionDetailsAllowedInAutoSessionMode(t *testing.T) {
 	assert.Equal(t, `{"port":31515}`, cfg.MATLABSessionConnectionDetails())
 }
 
-func TestNewConfig_ConnectionDetailsNotAllowedInNewSessionMode(t *testing.T) {
+func TestNewConfig_NewSessionMode_ConnectionDetailsWin(t *testing.T) {
 	// Arrange
 	mockOSLayer := &configmocks.MockOSLayer{}
 	defer mockOSLayer.AssertExpectations(t)
@@ -1273,12 +1509,17 @@ func TestNewConfig_ConnectionDetailsNotAllowedInNewSessionMode(t *testing.T) {
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	programName := "testprocess"
 	args := []string{programName}
 
+	expectedConnectionDetails := `{"port":31515}`
+
 	parsedArgs := configDefaultParsedArgs()
 	parsedArgs[defaultparameters.MATLABSessionMode().GetID()] = string(entities.MATLABSessionModeNew)
-	parsedArgs[defaultparameters.MATLABSessionConnectionDetails().GetID()] = `{"port":31515}`
+	parsedArgs[defaultparameters.MATLABSessionConnectionDetails().GetID()] = expectedConnectionDetails
 
 	specifiedParameters := []string{
 		defaultparameters.MATLABSessionMode().GetID(),
@@ -1295,20 +1536,16 @@ func TestNewConfig_ConnectionDetailsNotAllowedInNewSessionMode(t *testing.T) {
 		Return([]entities.Parameter{}, parsedArgs, specifiedParameters, nil).
 		Once()
 
-	expectedError := messages.New_StartupErrors_ArgumentNotAllowedInSessionMode_Error(
-		defaultparameters.MATLABSessionConnectionDetails().GetFlagName(),
-		string(entities.MATLABSessionModeNew),
-	)
-
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
-	require.Equal(t, expectedError, err)
-	assert.Nil(t, cfg)
+	require.NoError(t, err)
+	assert.Equal(t, entities.MATLABSessionModeExisting, cfg.MATLABSessionMode())
+	assert.Equal(t, expectedConnectionDetails, cfg.MATLABSessionConnectionDetails())
 }
 
-func TestNewConfig_AutoSessionMode_AcceptsParametersDisallowedInExistingMode(t *testing.T) {
+func TestConfig_RecordToLogger_NewSessionMode_WarnsThatSessionModeIsIgnored(t *testing.T) {
 	// Arrange
 	mockOSLayer := &configmocks.MockOSLayer{}
 	defer mockOSLayer.AssertExpectations(t)
@@ -1318,6 +1555,183 @@ func TestNewConfig_AutoSessionMode_AcceptsParametersDisallowedInExistingMode(t *
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
+	mockLogger := testutils.NewInspectableLogger()
+
+	programName := "testprocess"
+	args := []string{programName}
+
+	parsedArgs := configDefaultParsedArgs()
+	parsedArgs[defaultparameters.MATLABSessionMode().GetID()] = string(entities.MATLABSessionModeNew)
+	parsedArgs[defaultparameters.MATLABSessionConnectionDetails().GetID()] = `{"port":31515}`
+
+	specifiedParameters := []string{
+		defaultparameters.MATLABSessionMode().GetID(),
+		defaultparameters.MATLABSessionConnectionDetails().GetID(),
+	}
+
+	expectedWarnLogs := testutils.InspectableLogs{
+		"Ignored --matlab-session-mode=new: MW_MCP_SERVER_MATLAB_SESSION_CONNECTION_DETAILS is set, so the server will connect to an existing MATLAB session instead of starting a new one": {},
+	}
+
+	mockMessageCatalog.EXPECT().
+		Get(messages.ServerArgumentLog_IgnoredSessionModeForConnectionDetails).
+		Return(catalogTemplate(messages.ServerArgumentLog_IgnoredSessionModeForConnectionDetails)).
+		Once()
+
+	mockOSLayer.EXPECT().
+		Args().
+		Return(args).
+		Once()
+
+	mockParser.EXPECT().
+		Parse(args[1:]).
+		Return([]entities.Parameter{}, parsedArgs, specifiedParameters, nil).
+		Once()
+
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
+	require.NoError(t, err)
+
+	// Act
+	cfg.RecordToLogger(mockLogger)
+
+	// Assert
+	require.Equal(t, expectedWarnLogs, mockLogger.WarnLogs())
+}
+
+func TestConfig_RecordToLogger_NewSessionModeWithConnectionDetails_WarnsThatMATLABRootIsIgnored(t *testing.T) {
+	// Arrange
+	mockOSLayer := &configmocks.MockOSLayer{}
+	defer mockOSLayer.AssertExpectations(t)
+
+	mockParser := &configmocks.MockParser{}
+	defer mockParser.AssertExpectations(t)
+
+	mockBuildInfo := &configmocks.MockBuildInfo{}
+	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
+	mockLogger := testutils.NewInspectableLogger()
+
+	programName := "testprocess"
+	args := []string{programName}
+
+	expectedMATLABRoot := filepath.Join("usr", "local", "MATLAB")
+
+	parsedArgs := configDefaultParsedArgs()
+	parsedArgs[defaultparameters.MATLABSessionMode().GetID()] = string(entities.MATLABSessionModeNew)
+	parsedArgs[defaultparameters.MATLABSessionConnectionDetails().GetID()] = `{"port":31515}`
+	parsedArgs[defaultparameters.PreferredLocalMATLABRoot().GetID()] = expectedMATLABRoot
+
+	specifiedParameters := []string{
+		defaultparameters.MATLABSessionMode().GetID(),
+		defaultparameters.MATLABSessionConnectionDetails().GetID(),
+		defaultparameters.PreferredLocalMATLABRoot().GetID(),
+	}
+
+	expectedWarnLogs := testutils.InspectableLogs{
+		"Ignored --matlab-session-mode=new: MW_MCP_SERVER_MATLAB_SESSION_CONNECTION_DETAILS is set, so the server will connect to an existing MATLAB session instead of starting a new one": {},
+		"Ignored --matlab-root=" + expectedMATLABRoot + ": the server will connect to an existing MATLAB session shared with the server":                                                    {},
+	}
+
+	mockMessageCatalog.EXPECT().
+		Get(messages.ServerArgumentLog_IgnoredSessionModeForConnectionDetails).
+		Return(catalogTemplate(messages.ServerArgumentLog_IgnoredSessionModeForConnectionDetails)).
+		Once()
+
+	mockMessageCatalog.EXPECT().
+		Get(messages.ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching).
+		Return(catalogTemplate(messages.ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching)).
+		Once()
+
+	mockOSLayer.EXPECT().
+		Args().
+		Return(args).
+		Once()
+
+	mockParser.EXPECT().
+		Parse(args[1:]).
+		Return([]entities.Parameter{}, parsedArgs, specifiedParameters, nil).
+		Once()
+
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
+	require.NoError(t, err)
+
+	// Act
+	cfg.RecordToLogger(mockLogger)
+
+	// Assert
+	require.Equal(t, expectedWarnLogs, mockLogger.WarnLogs())
+}
+
+func TestConfig_RecordToLogger_AutoSessionMode_DoesNotWarnForLaunchArguments(t *testing.T) {
+	// Arrange
+	mockOSLayer := &configmocks.MockOSLayer{}
+	defer mockOSLayer.AssertExpectations(t)
+
+	mockParser := &configmocks.MockParser{}
+	defer mockParser.AssertExpectations(t)
+
+	mockBuildInfo := &configmocks.MockBuildInfo{}
+	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
+	mockLogger := testutils.NewInspectableLogger()
+
+	programName := "testprocess"
+	args := []string{programName}
+
+	parsedArgs := configDefaultParsedArgs()
+	parsedArgs[defaultparameters.MATLABSessionMode().GetID()] = string(entities.MATLABSessionModeAuto)
+	parsedArgs[defaultparameters.PreferredLocalMATLABRoot().GetID()] = filepath.Join("usr", "local", "MATLAB")
+	parsedArgs[defaultparameters.PreferredMATLABStartingDirectory().GetID()] = filepath.Join("home", "user", "work")
+
+	specifiedParameters := []string{
+		defaultparameters.MATLABSessionMode().GetID(),
+		defaultparameters.PreferredLocalMATLABRoot().GetID(),
+		defaultparameters.PreferredMATLABStartingDirectory().GetID(),
+	}
+
+	mockOSLayer.EXPECT().
+		Args().
+		Return(args).
+		Once()
+
+	mockParser.EXPECT().
+		Parse(args[1:]).
+		Return([]entities.Parameter{}, parsedArgs, specifiedParameters, nil).
+		Once()
+
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
+	require.NoError(t, err)
+
+	// Act
+	cfg.RecordToLogger(mockLogger)
+
+	// Assert
+	assert.Empty(t, mockLogger.WarnLogs())
+}
+
+func TestNewConfig_AutoSessionMode_AcceptsLaunchArguments(t *testing.T) {
+	// Arrange
+	mockOSLayer := &configmocks.MockOSLayer{}
+	defer mockOSLayer.AssertExpectations(t)
+
+	mockParser := &configmocks.MockParser{}
+	defer mockParser.AssertExpectations(t)
+
+	mockBuildInfo := &configmocks.MockBuildInfo{}
+	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -1344,7 +1758,7 @@ func TestNewConfig_AutoSessionMode_AcceptsParametersDisallowedInExistingMode(t *
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -1361,6 +1775,9 @@ func TestNewConfig_AutoSessionMode_DiscoveryTimeoutDefaultsToZero(t *testing.T) 
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -1381,7 +1798,7 @@ func TestNewConfig_AutoSessionMode_DiscoveryTimeoutDefaultsToZero(t *testing.T) 
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -1398,6 +1815,9 @@ func TestNewConfig_AutoSessionMode_RespectsExplicitDiscoveryTimeout(t *testing.T
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -1424,7 +1844,7 @@ func TestNewConfig_AutoSessionMode_RespectsExplicitDiscoveryTimeout(t *testing.T
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	require.NoError(t, err)
@@ -1441,6 +1861,9 @@ func TestConfig_AsPIISafeJSONString_HappyPath(t *testing.T) {
 
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
+
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
 
 	programName := "testprocess"
 	args := []string{programName}
@@ -1459,7 +1882,7 @@ func TestConfig_AsPIISafeJSONString_HappyPath(t *testing.T) {
 		Once()
 
 	// Act
-	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo)
+	cfg, err := config.NewConfig(mockOSLayer, mockParser, mockBuildInfo, mockMessageCatalog)
 	require.NoError(t, err)
 
 	result := cfg.AsPIISafeJSONString()

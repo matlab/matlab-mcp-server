@@ -24,8 +24,11 @@ func TestNewFactory_HappyPath(t *testing.T) {
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	// Act
-	factory := config.NewFactory(mockParser, mockOSLayer, mockBuildInfo)
+	factory := config.NewFactory(mockParser, mockOSLayer, mockBuildInfo, mockMessageCatalog)
 
 	// Assert
 	assert.NotNil(t, factory, "Factory should not be nil")
@@ -42,6 +45,9 @@ func TestFactory_Config_HappyPath(t *testing.T) {
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	programName := "testprocess"
 	args := []string{programName}
 
@@ -55,7 +61,7 @@ func TestFactory_Config_HappyPath(t *testing.T) {
 		Return([]entities.Parameter{}, configDefaultParsedArgs(), []string{}, nil).
 		Once()
 
-	factory := config.NewFactory(mockParser, mockOSLayer, mockBuildInfo)
+	factory := config.NewFactory(mockParser, mockOSLayer, mockBuildInfo, mockMessageCatalog)
 
 	// Act
 	cfg, err := factory.Config()
@@ -76,6 +82,9 @@ func TestFactory_Config_IsSingleton(t *testing.T) {
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	programName := "testprocess"
 	args := []string{programName}
 
@@ -89,7 +98,7 @@ func TestFactory_Config_IsSingleton(t *testing.T) {
 		Return([]entities.Parameter{}, configDefaultParsedArgs(), []string{}, nil).
 		Once()
 
-	factory := config.NewFactory(mockParser, mockOSLayer, mockBuildInfo)
+	factory := config.NewFactory(mockParser, mockOSLayer, mockBuildInfo, mockMessageCatalog)
 
 	// Act
 	cfg1, err1 := factory.Config()
@@ -112,6 +121,9 @@ func TestFactory_Config_SingletonPreservesError(t *testing.T) {
 	mockBuildInfo := &configmocks.MockBuildInfo{}
 	defer mockBuildInfo.AssertExpectations(t)
 
+	mockMessageCatalog := &configmocks.MockMessageCatalog{}
+	defer mockMessageCatalog.AssertExpectations(t)
+
 	programName := "testprocess"
 	args := []string{programName}
 
@@ -125,7 +137,7 @@ func TestFactory_Config_SingletonPreservesError(t *testing.T) {
 		Return(nil, nil, nil, messages.AnError).
 		Once()
 
-	factory := config.NewFactory(mockParser, mockOSLayer, mockBuildInfo)
+	factory := config.NewFactory(mockParser, mockOSLayer, mockBuildInfo, mockMessageCatalog)
 
 	// Act
 	cfg1, err1 := factory.Config()

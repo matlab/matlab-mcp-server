@@ -312,13 +312,13 @@ func New_CLIMessages_VersionDescription_Message_FromLocale(
 	return New_CLIMessages_VersionDescription_Message_FromCatalog(catalog)
 }
 
-// New_StartupErrors_ArgumentNotAllowedInSessionMode_Message_FromCatalog makes a new populated message string from key StartupErrors_ArgumentNotAllowedInSessionMode_Message using the provided catalog.
-func New_StartupErrors_ArgumentNotAllowedInSessionMode_Message_FromCatalog(
+// New_ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching_Message_FromCatalog makes a new populated message string from key ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching_Message using the provided catalog.
+func New_ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching_Message_FromCatalog(
 	catalog LocaleSpecificCatalog,
 	attr0 string,
 	attr1 string,
 ) string {
-	text := catalog.Get(StartupErrors_ArgumentNotAllowedInSessionMode)
+	text := catalog.Get(ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching)
 	return fmt.Sprintf(
 		text,
 		attr0,
@@ -326,14 +326,42 @@ func New_StartupErrors_ArgumentNotAllowedInSessionMode_Message_FromCatalog(
 	)
 }
 
-// New_StartupErrors_ArgumentNotAllowedInSessionMode_Message makes a new populated message string from key StartupErrors_ArgumentNotAllowedInSessionMode_Message using the provided catalog.
-func New_StartupErrors_ArgumentNotAllowedInSessionMode_Message_FromLocale(
+// New_ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching_Message makes a new populated message string from key ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching_Message using the provided catalog.
+func New_ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching_Message_FromLocale(
 	locale LocaleKey,
 	attr0 string,
 	attr1 string,
 ) string {
 	catalog := NewCatalog(locale)
-	return New_StartupErrors_ArgumentNotAllowedInSessionMode_Message_FromCatalog(
+	return New_ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching_Message_FromCatalog(
+		catalog,
+		attr0,
+		attr1,
+	)
+}
+
+// New_ServerArgumentLog_IgnoredSessionModeForConnectionDetails_Message_FromCatalog makes a new populated message string from key ServerArgumentLog_IgnoredSessionModeForConnectionDetails_Message using the provided catalog.
+func New_ServerArgumentLog_IgnoredSessionModeForConnectionDetails_Message_FromCatalog(
+	catalog LocaleSpecificCatalog,
+	attr0 string,
+	attr1 string,
+) string {
+	text := catalog.Get(ServerArgumentLog_IgnoredSessionModeForConnectionDetails)
+	return fmt.Sprintf(
+		text,
+		attr0,
+		attr1,
+	)
+}
+
+// New_ServerArgumentLog_IgnoredSessionModeForConnectionDetails_Message makes a new populated message string from key ServerArgumentLog_IgnoredSessionModeForConnectionDetails_Message using the provided catalog.
+func New_ServerArgumentLog_IgnoredSessionModeForConnectionDetails_Message_FromLocale(
+	locale LocaleKey,
+	attr0 string,
+	attr1 string,
+) string {
+	catalog := NewCatalog(locale)
+	return New_ServerArgumentLog_IgnoredSessionModeForConnectionDetails_Message_FromCatalog(
 		catalog,
 		attr0,
 		attr1,

@@ -4,6 +4,7 @@ package config
 
 import (
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"time"
@@ -49,6 +50,14 @@ type validatedArguments struct {
 	telemetryCollectorEndpointInsecure bool
 }
 
+type ignoredArgumentMessage func(catalog messages.LocaleSpecificCatalog, flagName string, value string) string
+
+type ignoredArgument struct {
+	parameter entities.Parameter
+	value     any
+	message   ignoredArgumentMessage
+}
+
 type rawConfig struct {
 	parameters          []entities.Parameter
 	parsedArgs          map[string]any
@@ -60,13 +69,15 @@ func (c *rawConfig) Get(key string) (any, messages.Error) {
 }
 
 type config struct {
-	buildInfo BuildInfo
+	buildInfo      BuildInfo
+	messageCatalog MessageCatalog
 
 	*rawConfig
 	validatedArguments
+	ignoredArguments []ignoredArgument
 }
 
-func newConfig(osLayer OSLayer, parser Parser, buildInfo BuildInfo) (*config, messages.Error) {
+func newConfig(osLayer OSLayer, parser Parser, buildInfo BuildInfo, messageCatalog MessageCatalog) (*config, messages.Error) {
 	parameters, parsedArgs, specifiedParameters, err := parser.Parse(osLayer.Args()[1:])
 	if err != nil {
 		return nil, err
@@ -83,10 +94,14 @@ func newConfig(osLayer OSLayer, parser Parser, buildInfo BuildInfo) (*config, me
 		return nil, err
 	}
 
+	validated, ignoredArguments := applyPrecedenceRules(validated, rawCfg.specifiedParameters)
+
 	return &config{
 		buildInfo:          buildInfo,
+		messageCatalog:     messageCatalog,
 		rawConfig:          rawCfg,
 		validatedArguments: validated,
+		ignoredArguments:   ignoredArguments,
 	}, nil
 }
 
@@ -228,15 +243,20 @@ func (c *config) AsPIISafeJSONString() string {
 }
 
 func (c *config) RecordToLogger(logger entities.Logger) {
+	stateLogger := logger
 	for _, param := range c.parameters {
 		if param.GetRecordToLog() {
 			value, err := c.Get(param.GetID())
 			if err == nil {
-				logger = logger.With(param.GetID(), value)
+				stateLogger = stateLogger.With(param.GetID(), value)
 			}
 		}
 	}
-	logger.Info("Configuration state")
+	stateLogger.Info("Configuration state")
+
+	for _, ignored := range c.ignoredArguments {
+		logger.Warn(ignored.message(c.messageCatalog, ignored.parameter.GetFlagName(), fmt.Sprint(ignored.value)))
+	}
 }
 
 func validateArguments(rawCfg *rawConfig) (validatedArguments, messages.Error) {
@@ -440,10 +460,6 @@ func validateArguments(rawCfg *rawConfig) (validatedArguments, messages.Error) {
 
 	args = adjustDefaults(args, rawCfg.specifiedParameters)
 
-	if err = checkArgumentCompatibility(args, rawCfg.specifiedParameters); err != nil {
-		return validatedArguments{}, err
-	}
-
 	return args, nil
 }
 
@@ -472,36 +488,43 @@ func adjustDefaults(args validatedArguments, specifiedParameters []string) valid
 	return args
 }
 
-func checkArgumentCompatibility(args validatedArguments, specifiedParameters []string) messages.Error {
-	// Connection details are meaningful in "existing" or "auto" mode.
-	// Reject if the user explicitly sets both connection details and new session mode.
+func applyPrecedenceRules(args validatedArguments, specifiedParameters []string) (validatedArguments, []ignoredArgument) {
+	var ignoredArguments []ignoredArgument
+
+	// Connection details win over "new", so that the MATLAB MCP Server running inside MATLAB
+	// always talks to the same session.
 	if slices.Contains(specifiedParameters, defaultparameters.MATLABSessionConnectionDetails().GetID()) &&
-		args.matlabSessionMode != entities.MATLABSessionModeExisting &&
-		args.matlabSessionMode != entities.MATLABSessionModeAuto {
-		return messages.New_StartupErrors_ArgumentNotAllowedInSessionMode_Error(
-			defaultparameters.MATLABSessionConnectionDetails().GetFlagName(),
-			string(args.matlabSessionMode),
-		)
+		args.matlabSessionMode == entities.MATLABSessionModeNew {
+		ignoredArguments = append(ignoredArguments, ignoredArgument{
+			parameter: defaultparameters.MATLABSessionMode(),
+			value:     args.matlabSessionMode,
+			message:   messages.New_ServerArgumentLog_IgnoredSessionModeForConnectionDetails_Message_FromCatalog,
+		})
+		args.matlabSessionMode = entities.MATLABSessionModeExisting
 	}
 
-	// If using MATLAB Session Mode `existing`, most of the MATLAB flags are unsupported
+	// The display mode is not ignored: the tools still read it on the attached MATLAB, as in "auto".
 	if args.matlabSessionMode == entities.MATLABSessionModeExisting {
-		disallowedParametersInExistingSessionMode := []entities.Parameter{
-			defaultparameters.PreferredLocalMATLABRoot(),
-			defaultparameters.PreferredMATLABStartingDirectory(),
-			defaultparameters.MATLABDisplayMode(),
+		ignoredWhenAttaching := messages.New_ServerArgumentLog_IgnoredLaunchArgumentWhenAttaching_Message_FromCatalog
+
+		if slices.Contains(specifiedParameters, defaultparameters.PreferredLocalMATLABRoot().GetID()) {
+			ignoredArguments = append(ignoredArguments, ignoredArgument{
+				parameter: defaultparameters.PreferredLocalMATLABRoot(),
+				value:     args.preferredLocalMATLABRoot,
+				message:   ignoredWhenAttaching,
+			})
 		}
-		for _, parameter := range disallowedParametersInExistingSessionMode {
-			if slices.Contains(specifiedParameters, parameter.GetID()) {
-				return messages.New_StartupErrors_ArgumentNotAllowedInSessionMode_Error(
-					parameter.GetFlagName(),
-					string(entities.MATLABSessionModeExisting),
-				)
-			}
+
+		if slices.Contains(specifiedParameters, defaultparameters.PreferredMATLABStartingDirectory().GetID()) {
+			ignoredArguments = append(ignoredArguments, ignoredArgument{
+				parameter: defaultparameters.PreferredMATLABStartingDirectory(),
+				value:     args.preferredMATLABStartingDirectory,
+				message:   ignoredWhenAttaching,
+			})
 		}
 	}
 
-	return nil
+	return args, ignoredArguments
 }
 
 func getForKey(args map[string]any, key string) (any, messages.Error) {

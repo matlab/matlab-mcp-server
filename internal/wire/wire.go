@@ -522,6 +522,7 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 		wire.Bind(new(config.Parser), new(*parser.Parser)),
 		wire.Bind(new(config.OSLayer), new(*osfacade.OsFacade)),
 		wire.Bind(new(config.BuildInfo), new(*buildinfo.BuildInfo)),
+		wire.Bind(new(config.MessageCatalog), new(*messagecatalog.MessageCatalog)),
 
 		// BuildInfo
 		buildinfo.New,
