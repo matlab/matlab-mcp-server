@@ -1072,3 +1072,16 @@ func TestRecordClientConnection_RootsV2OverridesLegacyRoots(t *testing.T) {
 	// Assert
 	// Assertions are verified via deferred mock expectations.
 }
+
+func TestHandshakeProtocolVersions_ExcludesStatelessVersions(t *testing.T) {
+	// Act
+	versions := sdk.HandshakeProtocolVersions()
+
+	// Assert
+	require.NotEmpty(t, versions)
+	assert.Contains(t, versions, "2025-11-25")
+	for _, v := range versions {
+		assert.Less(t, v, "2026-07-28", "stateless protocol versions skip the initialize handshake")
+		assert.Contains(t, mcp.SupportedProtocolVersions(), v)
+	}
+}

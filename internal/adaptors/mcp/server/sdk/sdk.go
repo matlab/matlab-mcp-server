@@ -127,6 +127,9 @@ func (f *Factory) NewServer() (*mcp.Server, messages.Error) {
 		Instructions:            f.definition.Instructions(),
 		InitializedHandler:      s.handleInitialized,
 		RootsListChangedHandler: s.handleRootsListChanged,
+		// The stateless protocol (2026-07-28 and later) skips the initialize handshake, so InitializedHandler
+		// would never run. Advertise only handshake-based versions until the server supports the stateless lifecycle.
+		SupportedProtocolVersions: handshakeProtocolVersions(),
 	}
 
 	return mcp.NewServer(impl, options), nil
@@ -262,4 +265,18 @@ func (s *serverCallbackHandler) updateRoots(ctx context.Context, session MCPSess
 	s.logger.With("roots", result.Roots).Debug("Updated MCP roots from client")
 
 	return nil
+}
+
+// firstStatelessProtocolVersion is the first MCP protocol version without the initialize handshake.
+const firstStatelessProtocolVersion = "2026-07-28"
+
+// handshakeProtocolVersions returns the SDK-supported protocol versions that use the initialize handshake.
+func handshakeProtocolVersions() []string {
+	var versions []string
+	for _, v := range mcp.SupportedProtocolVersions() {
+		if v < firstStatelessProtocolVersion {
+			versions = append(versions, v)
+		}
+	}
+	return versions
 }

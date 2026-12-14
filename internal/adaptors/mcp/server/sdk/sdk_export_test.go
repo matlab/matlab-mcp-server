@@ -36,3 +36,7 @@ func RecordClientConnection(logger entities.Logger, tel telemetry.Telemetry, sto
 	s := &serverCallbackHandler{logger: logger, telemetry: tel, clientInfoStore: store}
 	return s.recordClientConnection
 }
+
+func HandshakeProtocolVersions() []string {
+	return handshakeProtocolVersions()
+}

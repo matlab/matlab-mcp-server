@@ -92,6 +92,11 @@ linters:
         linters:
           - revive
         text: "don't use underscores in Go names; method Test"
+      # Roots, sampling and logging are deprecated as of MCP 2026-07-28 (SEP-2577).
+      # The server only advertises earlier protocol versions, where they are still supported.
+      - linters:
+          - staticcheck
+        text: "SA1019: .* is deprecated: the (roots|sampling|logging) feature is deprecated as of protocol version 2026-07-28"
 
 formatters:
   enable:
