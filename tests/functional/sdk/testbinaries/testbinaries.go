@@ -202,6 +202,7 @@ func copySDKServerSourceFiles(t *testing.T, serverFolder string) string {
 
 	sdkPath := getSDKPath(t)
 	writeGoMod(t, sourceDir, sdkPath)
+	copyGoSum(t, sourceDir, sdkPath)
 
 	return sourceDir
 }
@@ -240,4 +241,14 @@ func writeGoMod(t *testing.T, dir string, sdkPath string) {
 	goModPath := filepath.Join(dir, "go.mod")
 	err = os.WriteFile(goModPath, buf.Bytes(), 0600)
 	require.NoError(t, err, "failed to write go.mod file")
+}
+
+func copyGoSum(t *testing.T, dir string, sdkPath string) {
+	t.Helper()
+
+	content, err := os.ReadFile(filepath.Join(sdkPath, "go.sum")) //nolint:gosec // Trusted path from go env GOMOD
+	require.NoError(t, err, "failed to read SDK go.sum file")
+
+	err = os.WriteFile(filepath.Join(dir, "go.sum"), content, 0600) //nolint:gosec // Trusted path from t.TempDir()
+	require.NoError(t, err, "failed to write go.sum file")
 }
