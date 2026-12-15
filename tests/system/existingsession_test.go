@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -36,9 +37,15 @@ const (
 
 	failFastDiscovery = "--matlab-session-discovery-timeout=2s"
 
+	// Captured output runs through the Live Editor evaluator, which writes the code to a
+	// script in a temporary folder and then runs that script.
+	captureOutputDisplayMode = "--matlab-display-mode=nodesktop"
+
 	// Must stay equal to MinimumMatlabRelease in buildfile.m.
 	minimumToolboxRelease = "R2023a"
 )
+
+var scriptNamePattern = regexp.MustCompile(`script=(\S+)`)
 
 type ExistingSessionTestSuite struct {
 	SystemTestSuite
@@ -75,13 +82,15 @@ func (s *ExistingSessionTestSuite) TestExistingSessionConnectionLifecycle() {
 			"existing mode without a shared session should fail to attach")
 	})
 
-	// Step 2: the user shares MATLAB A. Attach in existing mode and run each single-session tool.
+	// Step 2: the user shares MATLAB A. Attach in existing mode and run each single-session tool,
+	// then note the script that MATLAB A runs captured code from.
 	matlabA := s.startExternalMATLAB(sessionAValue)
 	matlabA.Share(s.T())
 	s.inSession(ctx, assertNoErrorLogs, []string{existingSessionMode}, func(session *SystemSession) {
 		s.assertReadsSessionValue(ctx, session, sessionAValue)
 		s.exerciseSingleSessionTools(ctx, session)
 	})
+	scriptA := s.captureScriptName(ctx, sessionAValue)
 	matlabA.AssertAlive(s.T())
 
 	// Step 3: attach in auto mode while MATLAB A is shared.
@@ -92,9 +101,13 @@ func (s *ExistingSessionTestSuite) TestExistingSessionConnectionLifecycle() {
 	matlabB := s.startExternalMATLAB(sessionBValue)
 	s.assertAttachesTo(ctx, existingSessionMode, sessionAValue)
 
-	// Step 5: the user shares MATLAB B, which overwrites the published session details.
+	// Step 5: the user shares MATLAB B, which overwrites the published session details,
+	// and MATLAB B runs captured code from a script of its own.
 	matlabB.Share(s.T())
 	s.assertAttachesTo(ctx, existingSessionMode, sessionBValue)
+
+	scriptB := s.captureScriptName(ctx, sessionBValue)
+	s.NotEqual(scriptA, scriptB, "MATLAB A and B should run captured code from different scripts")
 
 	// Step 6: confirm both external MATLABs are still running.
 	matlabA.AssertAlive(s.T())
@@ -220,6 +233,23 @@ func (s *ExistingSessionTestSuite) assertAttachesTo(ctx context.Context, session
 	s.inSession(ctx, assertNoErrorLogs, []string{sessionMode}, func(session *SystemSession) {
 		s.assertReadsSessionValue(ctx, session, want)
 	})
+}
+
+// captureScriptName attaches in existing mode with captured output, checks that the attached
+// MATLAB holds want, and returns the name of the script that it runs captured code from.
+func (s *ExistingSessionTestSuite) captureScriptName(ctx context.Context, want int) string {
+	s.T().Helper()
+	var scriptName string
+	s.inSession(ctx, assertNoErrorLogs, []string{existingSessionMode, captureOutputDisplayMode}, func(session *SystemSession) {
+		s.assertReadsSessionValue(ctx, session, want)
+
+		output, err := session.EvaluateCode(ctx, `disp("script=" + mfilename)`)
+		s.Require().NoError(err, "should evaluate code with captured output")
+		match := scriptNamePattern.FindStringSubmatch(output)
+		s.Require().Len(match, 2, "captured output should report the script name: %q", output)
+		scriptName = match[1]
+	})
+	return scriptName
 }
 
 func (s *ExistingSessionTestSuite) startExternalMATLAB(sessionValue int) *externalmatlab.Instance {

@@ -7,6 +7,8 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -94,12 +96,14 @@ func (i *Installer) Install(ctx context.Context, logger entities.Logger, client 
 	}
 
 	lifetime := strings.ReplaceAll(lifetimeTemplate, "LIFETIME_FUNCTION", lifetimeName)
-	reply, err := stringOutput(ctx, logger, client, installerName,
-		folder,
-		"+matlab_mcp/mcpEval.m", string(matlabfiles.MCPEval()),
-		"+matlab_mcp/getOrStashExceptions.m", string(matlabfiles.GetOrStashExceptions()),
-		lifetimeName+".m", lifetime,
-	)
+	attachFiles := matlabfiles.New().GetAll()
+	installArgs := []string{folder}
+	for _, fileName := range slices.Sorted(maps.Keys(attachFiles)) {
+		installArgs = append(installArgs, "+matlab_mcp/"+fileName, string(attachFiles[fileName]))
+	}
+	installArgs = append(installArgs, lifetimeName+".m", lifetime)
+
+	reply, err := stringOutput(ctx, logger, client, installerName, installArgs...)
 	if err != nil {
 		return "", fmt.Errorf("failed to install mcpEval into MATLAB userpath: %w", err)
 	}

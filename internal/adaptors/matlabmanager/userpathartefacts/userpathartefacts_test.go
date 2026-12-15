@@ -81,6 +81,19 @@ func callNames(requests []entities.FEvalRequest) []string {
 	return names
 }
 
+// streamedPackageFiles maps each +matlab_mcp file name in the installer request to its contents.
+func streamedPackageFiles(install entities.FEvalRequest) map[string][]byte {
+	streamed := make(map[string][]byte)
+	pairs := install.Arguments[1:]
+	for k := 0; k+1 < len(pairs); k += 2 {
+		fileName, isPackageFile := strings.CutPrefix(pairs[k], "+matlab_mcp/")
+		if isPackageFile {
+			streamed[fileName] = []byte(pairs[k+1])
+		}
+	}
+	return streamed
+}
+
 func TestInstall_HappyPath(t *testing.T) {
 	// Arrange
 	mockClient := &entitiesmocks.MockMATLABSessionClient{}
@@ -118,17 +131,18 @@ func TestInstall_HappyPath(t *testing.T) {
 	assert.Equal(t, "addpath", requests[4].Function)
 	assert.Equal(t, []string{folder}, requests[4].Arguments)
 
+	expectedStreamed := matlabfiles.New().GetAll()
+
 	install := requests[5]
 	assert.Equal(t, installerName, install.Function)
-	require.Len(t, install.Arguments, 7)
+	require.Len(t, install.Arguments, 1+2*len(expectedStreamed)+2)
 	assert.Equal(t, folder, install.Arguments[0])
-	assert.Equal(t, "+matlab_mcp/mcpEval.m", install.Arguments[1])
-	assert.Equal(t, string(matlabfiles.MCPEval()), install.Arguments[2])
-	assert.Equal(t, "+matlab_mcp/getOrStashExceptions.m", install.Arguments[3])
-	assert.Equal(t, string(matlabfiles.GetOrStashExceptions()), install.Arguments[4])
-	assert.Equal(t, lifetimeName+".m", install.Arguments[5])
-	assert.True(t, strings.HasPrefix(install.Arguments[6], "function "+lifetimeName+"("))
-	assert.NotContains(t, install.Arguments[6], "LIFETIME_FUNCTION")
+	assert.Equal(t, expectedStreamed, streamedPackageFiles(install))
+
+	lifetimePair := install.Arguments[len(install.Arguments)-2:]
+	assert.Equal(t, lifetimeName+".m", lifetimePair[0])
+	assert.True(t, strings.HasPrefix(lifetimePair[1], "function "+lifetimeName+"("))
+	assert.NotContains(t, lifetimePair[1], "LIFETIME_FUNCTION")
 
 	acquire := requests[6]
 	assert.Equal(t, lifetimeName, acquire.Function)
@@ -515,19 +529,34 @@ func TestArtefactsExist(t *testing.T) {
 	}
 }
 
-func TestStreamedFiles_CoverPackageCallsInMCPEval(t *testing.T) {
+func TestInstall_StreamsEveryPackageFunctionThatStreamedFilesCall(t *testing.T) {
 	// Arrange
-	streamed := map[string]bool{
-		"mcpEval":              true,
-		"getOrStashExceptions": true,
-	}
+	mockClient := &entitiesmocks.MockMATLABSessionClient{}
+	defer mockClient.AssertExpectations(t)
+
+	installer := userpathartefacts.New()
+	mockLogger := testutils.NewInspectableLogger()
+	expectedCtx := t.Context()
+
+	var requests []entities.FEvalRequest
+	mockClient.EXPECT().
+		FEval(expectedCtx, mockLogger.AsMockArg(), mock.AnythingOfType("entities.FEvalRequest")).
+		RunAndReturn(respondTo(false, &requests, "", nil)).
+		Times(7)
 
 	// Act
-	matches := packageCallPattern.FindAllStringSubmatch(string(matlabfiles.MCPEval()), -1)
+	_, err := installer.Install(expectedCtx, mockLogger, mockClient)
 
 	// Assert
-	for _, match := range matches {
-		name := match[1]
-		assert.True(t, streamed[name], "mcpEval.m calls matlab_mcp.%s, which the install does not stream", name)
+	require.NoError(t, err)
+	install := requests[5]
+	require.True(t, strings.HasPrefix(install.Function, "installMCPFunctions_"))
+
+	streamed := streamedPackageFiles(install)
+	require.Contains(t, streamed, "mcpEval.m")
+	for caller, contents := range streamed {
+		for _, match := range packageCallPattern.FindAllStringSubmatch(string(contents), -1) {
+			assert.Contains(t, streamed, match[1]+".m", "%s calls matlab_mcp.%s, which the install does not stream", caller, match[1])
+		}
 	}
 }

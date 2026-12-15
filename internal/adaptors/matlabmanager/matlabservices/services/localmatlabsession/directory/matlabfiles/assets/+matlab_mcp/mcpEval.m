@@ -36,7 +36,7 @@ function results = mcpEval(code)
 
     request = struct( ...
         'requestId', 'matlab_mcp_server',...
-        'editorId', 'matlab_mcp_server',...
+        'editorId', matlab_mcp.getEditorId(),...
         'fullText', code,...
         'fullFilePath', fileToShowErrors);
 
@@ -45,9 +45,28 @@ function results = mcpEval(code)
     hotlinksPreviousState = feature('hotlinks','off');
     hotlinksCleanupObj = onCleanup(@() feature('hotlinks', hotlinksPreviousState));
 
-    resp = jsondecode(matlab.internal.editor.evaluateSynchronousRequest(request));
+    % Clear lasterr so that getErrorIdentifier only sees errors from this code,
+    % and give the user their own last error back afterwards.
+    [lastErrorMessage, lastErrorIdentifier] = lasterr; %#ok<LERR>
+    lastErrorCleanupObj = onCleanup(@() lasterr(lastErrorMessage, lastErrorIdentifier)); %#ok<LERR>
+    lasterr('', ''); %#ok<LERR>
+
+    resp = jsondecode(evaluateRequest(request));
 
     results = jsonencode(processOutputs(resp.outputs));
+end
+
+% Helper function to evaluate the request. MATLAB versions less than R2023b ignore
+% the editorId of the request, so the request goes straight to the service that
+% evaluateSynchronousRequest calls.
+function output = evaluateRequest(request)
+    if isMATLABReleaseOlderThan("R2023b")
+        [rawOutputs, cleanupObj] = matlab.internal.editor.SynchronousEvaluationOutputsService.evaluateSynchronously( ...
+            request.editorId, request.requestId, request.regionArray, request.fullText, request.fullFilePath); %#ok<ASGLU>
+        output = jsonencode(rawOutputs);
+    else
+        output = matlab.internal.editor.evaluateSynchronousRequest(request);
+    end
 end
 
 % Helper function to update fields in the request based on MATLAB and LiveEditor
@@ -261,6 +280,9 @@ function result = processOutputs(outputs)
         identifier = '';
         if isfield(output, 'mException') && isfield(output.mException, 'identifier')
             identifier = char(output.mException.identifier);
+        end
+        if isempty(identifier)
+            identifier = matlab_mcp.getLastErrorIdentifier(output.text);
         end
     end
 

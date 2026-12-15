@@ -182,7 +182,7 @@ ci-lint: lint matlab-lint
 
 ci-check-generated: check-mockery check-wire check-embedded-matlab-addon
 
-ci-unit-tests:
+ci-unit-tests: sync-matlab-mcp
 	go test $(RACE_FLAG) -json -count=1 -coverprofile cover.out $(UNIT_TEST_PKGS)
 	matlab -batch "cd(fullfile('$(CURDIR)', 'matlab', 'matlab_mcp_toolbox')); buildtool clean unit-tests integration-tests;"
 
@@ -238,7 +238,7 @@ lint:
 fix-lint:
 	$(GO_TOOL) golangci-lint run ./... --fix
 
-matlab-lint:
+matlab-lint: sync-matlab-mcp
 	matlab -batch "cd(fullfile('$(CURDIR)', 'matlab', 'matlab_mcp_toolbox')); buildtool clean lint;"
 
 # =============================================================================
@@ -378,19 +378,19 @@ mcp-inspector:
 unit-tests:
 	$(GO_TOOL) gotestsum --packages="$(UNIT_TEST_PKGS)" -- -race -coverprofile cover.out
 
-matlab-unit-tests:
+matlab-unit-tests: sync-matlab-mcp
 	matlab -batch "cd(fullfile('$(CURDIR)', 'matlab', 'matlab_mcp_toolbox')); buildtool clean unit-tests integration-tests;"
 
 ifeq ($(OS),Windows_NT)
 matlab-integration-tests: matlab-integration-tests-dotnet-framework matlab-integration-tests-dotnet-core
 
-matlab-integration-tests-dotnet-framework:
+matlab-integration-tests-dotnet-framework: sync-matlab-mcp
 	matlab -batch "setenv('MATLAB_MCP_TEST_RESULTS_SUFFIX','dotnet-framework'); dotnetenv('framework'); cd(fullfile('$(CURDIR)', 'matlab', 'matlab_mcp_toolbox')); buildtool clean integration-tests;"
 
-matlab-integration-tests-dotnet-core:
+matlab-integration-tests-dotnet-core: sync-matlab-mcp
 	matlab -batch "setenv('MATLAB_MCP_TEST_RESULTS_SUFFIX','dotnet-core'); dotnetenv('core'); cd(fullfile('$(CURDIR)', 'matlab', 'matlab_mcp_toolbox')); buildtool clean integration-tests;"
 else
-matlab-integration-tests:
+matlab-integration-tests: sync-matlab-mcp
 	matlab -batch "cd(fullfile('$(CURDIR)', 'matlab', 'matlab_mcp_toolbox')); buildtool clean integration-tests;"
 endif
 
