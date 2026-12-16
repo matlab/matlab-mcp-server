@@ -40,6 +40,7 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/localmatlabsession/processlauncher"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/matlablocator"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/matlablocator/matlabroot"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/matlablocator/matlabroot/linkresolver"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/matlablocator/matlabversion"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionstore"
@@ -113,6 +114,8 @@ type Application struct {
 	// Exposed for integration testing
 	LocalMATLABSessionStarter *localmatlabsession.Starter
 	PermissionsChecker        *filepermissions.Checker
+	MATLABRootGetter          *matlabroot.Getter
+	LinkResolver              *linkresolver.Resolver
 }
 
 type ApplicationDefinition interface {
@@ -417,7 +420,12 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 		// MATLAB Root Getter
 		matlabroot.New,
 		wire.Bind(new(matlabroot.OSLayer), new(*osfacade.OsFacade)),
-		wire.Bind(new(matlabroot.FileLayer), new(*filefacade.FileFacade)),
+		wire.Bind(new(matlabroot.LinkResolver), new(*linkresolver.Resolver)),
+
+		// Link Resolver
+		linkresolver.New,
+		wire.Bind(new(linkresolver.OSLayer), new(*osfacade.OsFacade)),
+		wire.Bind(new(linkresolver.FileLayer), new(*filefacade.FileFacade)),
 
 		// MATLAB Version Getter
 		matlabversion.New,

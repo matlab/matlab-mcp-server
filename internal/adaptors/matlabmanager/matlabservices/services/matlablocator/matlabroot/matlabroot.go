@@ -18,22 +18,22 @@ type OSLayer interface {
 	Stat(name string) (osfacade.FileInfo, error)
 }
 
-type FileLayer interface {
-	EvalSymlinks(path string) (string, error)
+type LinkResolver interface {
+	Resolve(path string) (string, error)
 }
 
 type Getter struct {
-	osLayer   OSLayer
-	fileLayer FileLayer
+	osLayer      OSLayer
+	linkResolver LinkResolver
 }
 
 func New(
 	osLayer OSLayer,
-	fileLayer FileLayer,
+	linkResolver LinkResolver,
 ) *Getter {
 	return &Getter{
-		osLayer:   osLayer,
-		fileLayer: fileLayer,
+		osLayer:      osLayer,
+		linkResolver: linkResolver,
 	}
 }
 
@@ -50,7 +50,7 @@ func (s *Getter) GetAll(logger entities.Logger) []string {
 			continue
 		}
 
-		path, err := s.fileLayer.EvalSymlinks(path)
+		path, err := s.linkResolver.Resolve(path)
 		if err != nil {
 			logger.With("path", path).WithError(err).Warn("Error evaluating if the path was a symbolic link")
 			continue
@@ -72,7 +72,7 @@ func (s *Getter) GetAll(logger entities.Logger) []string {
 
 		// Follow the executable symlink to find the MATLAB root directory
 		// If the executable is not a symlink then the raw path will be the same as the original path
-		matlabRawPath, err := s.fileLayer.EvalSymlinks(matlabExePath)
+		matlabRawPath, err := s.linkResolver.Resolve(matlabExePath)
 		if err != nil {
 			logger.With("path", matlabExePath).WithError(err).Warn("Error evaluating if the found executable was a symbolic link")
 			continue

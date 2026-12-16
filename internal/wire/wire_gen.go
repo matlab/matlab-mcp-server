@@ -41,6 +41,7 @@ import (
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/localmatlabsession/processlauncher"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/matlablocator"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/matlablocator/matlabroot"
+	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/matlablocator/matlabroot/linkresolver"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabservices/services/matlablocator/matlabversion"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionclient"
 	"github.com/matlab/matlab-mcp-server/internal/adaptors/matlabmanager/matlabsessionstore"
@@ -121,7 +122,8 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 	registryFacade := registryfacade.New()
 	osOS := os.New(osFacade, registryFacade)
 	fileFacade := filefacade.New()
-	getter := matlabroot.New(osFacade, fileFacade)
+	resolver := linkresolver.New(osFacade, fileFacade)
+	getter := matlabroot.New(osFacade, resolver)
 	ioFacade := iofacade.New()
 	matlabversionGetter := matlabversion.New(osFacade, ioFacade)
 	matlabLocator := matlablocator.New(getter, matlabversionGetter)
@@ -205,6 +207,8 @@ func Initialize(serverDefinition ApplicationDefinition) *Application {
 		LoggerFactory:             loggerFactory,
 		LocalMATLABSessionStarter: starter,
 		PermissionsChecker:        checker,
+		MATLABRootGetter:          getter,
+		LinkResolver:              resolver,
 	}
 	return application
 }
@@ -221,6 +225,8 @@ type Application struct {
 	// Exposed for integration testing
 	LocalMATLABSessionStarter *localmatlabsession.Starter
 	PermissionsChecker        *filepermissions.Checker
+	MATLABRootGetter          *matlabroot.Getter
+	LinkResolver              *linkresolver.Resolver
 }
 
 type ApplicationDefinition interface {

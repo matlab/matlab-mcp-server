@@ -1,4 +1,4 @@
-// Copyright 2025 The MathWorks, Inc.
+// Copyright 2025-2026 The MathWorks, Inc.
 
 package osfacade
 
@@ -26,6 +26,7 @@ func (fiw *FileInfoWrapper) Mode() FileMode {
 
 type FileMode interface {
 	Perm() uint32
+	Type() os.FileMode
 }
 
 type FileModeWrapper struct {
@@ -42,6 +43,15 @@ func (fmw FileModeWrapper) Perm() uint32 {
 func (*OsFacade) Stat(name string) (FileInfo, error) {
 	info, err := os.Stat(name)
 	return &FileInfoWrapper{info}, err
+}
+
+func (*OsFacade) Lstat(name string) (FileInfo, error) {
+	info, err := os.Lstat(name)
+	return &FileInfoWrapper{info}, err
+}
+
+func (*OsFacade) Readlink(name string) (string, error) {
+	return os.Readlink(name)
 }
 
 // File provides an interface for interacting with files.

@@ -5,6 +5,8 @@
 package mocks
 
 import (
+	"os"
+
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -75,6 +77,50 @@ func (_c *MockFileMode_Perm_Call) Return(v uint32) *MockFileMode_Perm_Call {
 }
 
 func (_c *MockFileMode_Perm_Call) RunAndReturn(run func() uint32) *MockFileMode_Perm_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Type provides a mock function for the type MockFileMode
+func (_mock *MockFileMode) Type() os.FileMode {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Type")
+	}
+
+	var r0 os.FileMode
+	if returnFunc, ok := ret.Get(0).(func() os.FileMode); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(os.FileMode)
+	}
+	return r0
+}
+
+// MockFileMode_Type_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Type'
+type MockFileMode_Type_Call struct {
+	*mock.Call
+}
+
+// Type is a helper method to define mock.On call
+func (_e *MockFileMode_Expecter) Type() *MockFileMode_Type_Call {
+	return &MockFileMode_Type_Call{Call: _e.mock.On("Type")}
+}
+
+func (_c *MockFileMode_Type_Call) Run(run func()) *MockFileMode_Type_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockFileMode_Type_Call) Return(v os.FileMode) *MockFileMode_Type_Call {
+	_c.Call.Return(v)
+	return _c
+}
+
+func (_c *MockFileMode_Type_Call) RunAndReturn(run func() os.FileMode) *MockFileMode_Type_Call {
 	_c.Call.Return(run)
 	return _c
 }

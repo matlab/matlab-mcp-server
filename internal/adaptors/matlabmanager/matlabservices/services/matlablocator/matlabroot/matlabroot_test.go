@@ -22,8 +22,8 @@ func TestMATLABRootGetter_GetAll_Success(t *testing.T) {
 	mockOSLayer := &mocks.MockOSLayer{}
 	defer mockOSLayer.AssertExpectations(t)
 
-	mockFileLayer := &mocks.MockFileLayer{}
-	defer mockFileLayer.AssertExpectations(t)
+	mockLinkResolver := &mocks.MockLinkResolver{}
+	defer mockLinkResolver.AssertExpectations(t)
 
 	mockFileInfo := &osfacademocks.MockFileInfo{}
 	defer mockFileInfo.AssertExpectations(t)
@@ -49,10 +49,10 @@ func TestMATLABRootGetter_GetAll_Success(t *testing.T) {
 		Once()
 
 	for _, path := range inputPaths {
-		addSuccessfulPathCheck(path, mockOSLayer, mockFileLayer, mockFileInfo)
+		addSuccessfulPathCheck(path, mockOSLayer, mockLinkResolver, mockFileInfo)
 	}
 
-	service := matlabroot.New(mockOSLayer, mockFileLayer)
+	service := matlabroot.New(mockOSLayer, mockLinkResolver)
 
 	// Act
 	results := service.GetAll(mockLogger)
@@ -70,15 +70,15 @@ func TestMATLABRootGetter_GetAll_Success(t *testing.T) {
 	}
 }
 
-// TestMATLABRootGetter_GetAll_FirstEvalSymlinksError checks that if the first EvalSymlink call errors
+// TestMATLABRootGetter_GetAll_FirstResolveError checks that if the first Resolve call errors
 // that path is skipped and later paths are still checked
-func TestMATLABRootGetter_GetAll_FirstEvalSymlinksError(t *testing.T) {
+func TestMATLABRootGetter_GetAll_FirstResolveError(t *testing.T) {
 	// Arrange
 	mockOSLayer := &mocks.MockOSLayer{}
 	defer mockOSLayer.AssertExpectations(t)
 
-	mockFileLayer := &mocks.MockFileLayer{}
-	defer mockFileLayer.AssertExpectations(t)
+	mockLinkResolver := &mocks.MockLinkResolver{}
+	defer mockLinkResolver.AssertExpectations(t)
 
 	mockFileInfo := &osfacademocks.MockFileInfo{}
 	defer mockFileInfo.AssertExpectations(t)
@@ -87,12 +87,12 @@ func TestMATLABRootGetter_GetAll_FirstEvalSymlinksError(t *testing.T) {
 
 	// Setup paths
 	validPath := filepath.FromSlash("/some/path/valid")
-	addSuccessfulPathCheck(validPath, mockOSLayer, mockFileLayer, mockFileInfo)
+	addSuccessfulPathCheck(validPath, mockOSLayer, mockLinkResolver, mockFileInfo)
 
 	errorPath := filepath.FromSlash("/path/with/stat/error")
 
-	mockFileLayer.EXPECT().
-		EvalSymlinks(errorPath).
+	mockLinkResolver.EXPECT().
+		Resolve(errorPath).
 		Return("", assert.AnError).
 		Once()
 
@@ -103,7 +103,7 @@ func TestMATLABRootGetter_GetAll_FirstEvalSymlinksError(t *testing.T) {
 		Return(pathEnv).
 		Once()
 
-	service := matlabroot.New(mockOSLayer, mockFileLayer)
+	service := matlabroot.New(mockOSLayer, mockLinkResolver)
 
 	// Act
 	result := service.GetAll(mockLogger)
@@ -122,8 +122,8 @@ func TestMATLABRootGetter_GetAll_StatError(t *testing.T) {
 	mockOSLayer := &mocks.MockOSLayer{}
 	defer mockOSLayer.AssertExpectations(t)
 
-	mockFileLayer := &mocks.MockFileLayer{}
-	defer mockFileLayer.AssertExpectations(t)
+	mockLinkResolver := &mocks.MockLinkResolver{}
+	defer mockLinkResolver.AssertExpectations(t)
 
 	mockFileInfo := &osfacademocks.MockFileInfo{}
 	defer mockFileInfo.AssertExpectations(t)
@@ -132,12 +132,12 @@ func TestMATLABRootGetter_GetAll_StatError(t *testing.T) {
 
 	// Setup paths
 	validPath := filepath.FromSlash("/some/path/valid")
-	addSuccessfulPathCheck(validPath, mockOSLayer, mockFileLayer, mockFileInfo)
+	addSuccessfulPathCheck(validPath, mockOSLayer, mockLinkResolver, mockFileInfo)
 
 	errorPath := filepath.FromSlash("/path/with/stat/error")
 
-	mockFileLayer.EXPECT().
-		EvalSymlinks(errorPath).
+	mockLinkResolver.EXPECT().
+		Resolve(errorPath).
 		Return(errorPath, nil).
 		Once()
 
@@ -154,7 +154,7 @@ func TestMATLABRootGetter_GetAll_StatError(t *testing.T) {
 		Return(pathEnv).
 		Once()
 
-	service := matlabroot.New(mockOSLayer, mockFileLayer)
+	service := matlabroot.New(mockOSLayer, mockLinkResolver)
 
 	// Act
 	result := service.GetAll(mockLogger)
@@ -173,8 +173,8 @@ func TestMATLABRootGetter_GetAll_FindsDirectoryInsteadOfBinary(t *testing.T) {
 	mockOSLayer := &mocks.MockOSLayer{}
 	defer mockOSLayer.AssertExpectations(t)
 
-	mockFileLayer := &mocks.MockFileLayer{}
-	defer mockFileLayer.AssertExpectations(t)
+	mockLinkResolver := &mocks.MockLinkResolver{}
+	defer mockLinkResolver.AssertExpectations(t)
 
 	mockFileInfo := &osfacademocks.MockFileInfo{}
 	defer mockFileInfo.AssertExpectations(t)
@@ -183,12 +183,12 @@ func TestMATLABRootGetter_GetAll_FindsDirectoryInsteadOfBinary(t *testing.T) {
 
 	// Setup paths
 	validPath := filepath.FromSlash("/some/path/valid")
-	addSuccessfulPathCheck(validPath, mockOSLayer, mockFileLayer, mockFileInfo)
+	addSuccessfulPathCheck(validPath, mockOSLayer, mockLinkResolver, mockFileInfo)
 
 	errorPath := filepath.FromSlash("/path/with/stat/error")
 
-	mockFileLayer.EXPECT().
-		EvalSymlinks(errorPath).
+	mockLinkResolver.EXPECT().
+		Resolve(errorPath).
 		Return(errorPath, nil).
 		Once()
 
@@ -210,7 +210,7 @@ func TestMATLABRootGetter_GetAll_FindsDirectoryInsteadOfBinary(t *testing.T) {
 		Return(pathEnv).
 		Once()
 
-	service := matlabroot.New(mockOSLayer, mockFileLayer)
+	service := matlabroot.New(mockOSLayer, mockLinkResolver)
 
 	// Act
 	result := service.GetAll(mockLogger)
@@ -223,15 +223,15 @@ func TestMATLABRootGetter_GetAll_FindsDirectoryInsteadOfBinary(t *testing.T) {
 	assert.Len(t, mockLogger.WarnLogs(), 0, "No warning logs should be produced by finding a directory")
 }
 
-// TestMATLABRootGetter_GetAll_SecondEvalSymlinksError checks that if the second EvalSymlink call errors
+// TestMATLABRootGetter_GetAll_SecondResolveError checks that if the second Resolve call errors
 // that path is skipped and later paths are still checked
-func TestMATLABRootGetter_GetAll_SecondEvalSymlinksError(t *testing.T) {
+func TestMATLABRootGetter_GetAll_SecondResolveError(t *testing.T) {
 	// Arrange
 	mockOSLayer := &mocks.MockOSLayer{}
 	defer mockOSLayer.AssertExpectations(t)
 
-	mockFileLayer := &mocks.MockFileLayer{}
-	defer mockFileLayer.AssertExpectations(t)
+	mockLinkResolver := &mocks.MockLinkResolver{}
+	defer mockLinkResolver.AssertExpectations(t)
 
 	mockFileInfo := &osfacademocks.MockFileInfo{}
 	defer mockFileInfo.AssertExpectations(t)
@@ -240,12 +240,12 @@ func TestMATLABRootGetter_GetAll_SecondEvalSymlinksError(t *testing.T) {
 
 	// Setup paths
 	validPath := filepath.FromSlash("/some/path/valid")
-	addSuccessfulPathCheck(validPath, mockOSLayer, mockFileLayer, mockFileInfo)
+	addSuccessfulPathCheck(validPath, mockOSLayer, mockLinkResolver, mockFileInfo)
 
 	errorPath := filepath.FromSlash("/path/with/stat/error")
 
-	mockFileLayer.EXPECT().
-		EvalSymlinks(errorPath).
+	mockLinkResolver.EXPECT().
+		Resolve(errorPath).
 		Return(errorPath, nil).
 		Once()
 
@@ -260,8 +260,8 @@ func TestMATLABRootGetter_GetAll_SecondEvalSymlinksError(t *testing.T) {
 		Return(false).
 		Once()
 
-	mockFileLayer.EXPECT().
-		EvalSymlinks(matlabExePath).
+	mockLinkResolver.EXPECT().
+		Resolve(matlabExePath).
 		Return("", assert.AnError).
 		Once()
 
@@ -272,7 +272,7 @@ func TestMATLABRootGetter_GetAll_SecondEvalSymlinksError(t *testing.T) {
 		Return(pathEnv).
 		Once()
 
-	service := matlabroot.New(mockOSLayer, mockFileLayer)
+	service := matlabroot.New(mockOSLayer, mockLinkResolver)
 
 	// Act
 	result := service.GetAll(mockLogger)
@@ -289,8 +289,8 @@ func TestMATLABRootGetter_GetAll_EmptyPath(t *testing.T) {
 	mockOSLayer := &mocks.MockOSLayer{}
 	defer mockOSLayer.AssertExpectations(t)
 
-	mockFileLayer := &mocks.MockFileLayer{}
-	defer mockFileLayer.AssertExpectations(t)
+	mockLinkResolver := &mocks.MockLinkResolver{}
+	defer mockLinkResolver.AssertExpectations(t)
 
 	mockLogger := testutils.NewInspectableLogger()
 
@@ -299,7 +299,7 @@ func TestMATLABRootGetter_GetAll_EmptyPath(t *testing.T) {
 		Return("").
 		Once()
 
-	service := matlabroot.New(mockOSLayer, mockFileLayer)
+	service := matlabroot.New(mockOSLayer, mockLinkResolver)
 
 	// Act
 	result := service.GetAll(mockLogger)
@@ -313,8 +313,8 @@ func TestMATLABRootGetter_GetAll_FileNotExist(t *testing.T) {
 	mockOSLayer := &mocks.MockOSLayer{}
 	defer mockOSLayer.AssertExpectations(t)
 
-	mockFileLayer := &mocks.MockFileLayer{}
-	defer mockFileLayer.AssertExpectations(t)
+	mockLinkResolver := &mocks.MockLinkResolver{}
+	defer mockLinkResolver.AssertExpectations(t)
 
 	mockLogger := testutils.NewInspectableLogger()
 
@@ -327,8 +327,8 @@ func TestMATLABRootGetter_GetAll_FileNotExist(t *testing.T) {
 		Return(pathEnv).
 		Once()
 
-	mockFileLayer.EXPECT().
-		EvalSymlinks(path).
+	mockLinkResolver.EXPECT().
+		Resolve(path).
 		Return(path, nil).
 		Once()
 
@@ -338,7 +338,7 @@ func TestMATLABRootGetter_GetAll_FileNotExist(t *testing.T) {
 		Return(nil, os.ErrNotExist).
 		Once()
 
-	service := matlabroot.New(mockOSLayer, mockFileLayer)
+	service := matlabroot.New(mockOSLayer, mockLinkResolver)
 
 	// Act
 	result := service.GetAll(mockLogger)
@@ -352,11 +352,11 @@ func TestMATLABRootGetter_GetAll_FileNotExist(t *testing.T) {
 func addSuccessfulPathCheck(
 	path string,
 	mockOSLayer *mocks.MockOSLayer,
-	mockFileLayer *mocks.MockFileLayer,
+	mockLinkResolver *mocks.MockLinkResolver,
 	mockFileInfo *osfacademocks.MockFileInfo,
 ) {
-	mockFileLayer.EXPECT().
-		EvalSymlinks(path).
+	mockLinkResolver.EXPECT().
+		Resolve(path).
 		Return(path, nil).
 		Once()
 
@@ -372,8 +372,8 @@ func addSuccessfulPathCheck(
 		Return(false).
 		Once()
 
-	mockFileLayer.EXPECT().
-		EvalSymlinks(matlabExePath).
+	mockLinkResolver.EXPECT().
+		Resolve(matlabExePath).
 		Return(matlabExePath, nil).
 		Once()
 }
