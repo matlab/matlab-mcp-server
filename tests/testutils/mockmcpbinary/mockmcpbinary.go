@@ -15,11 +15,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const OutputFileEnvVar = "MOCK_MCPBINARY_OUTPUT_FILE"
+const (
+	OutputFileEnvVar    = "MOCK_MCPBINARY_OUTPUT_FILE"
+	ExitCodeEnvVar      = "MOCK_MCPBINARY_EXIT_CODE"
+	WaitForSignalEnvVar = "MOCK_MCPBINARY_WAIT_FOR_SIGNAL"
+	EchoStdinEnvVar     = "MOCK_MCPBINARY_ECHO_STDIN"
+)
 
 type Invocation struct {
-	Args []string `json:"args"`
-	Env  []string `json:"env"`
+	Args        []string `json:"args"`
+	Env         []string `json:"env"`
+	ContextTags string   `json:"contextTags"`
+	Signal      string   `json:"signal,omitempty"`
 }
 
 type Installation struct {

@@ -9,7 +9,8 @@
 #   6. Building         - Cross-platform binary compilation and packaging
 #   7. Testing          - Local development test targets
 #   8. MCPB             - MCP Bundle packaging
-#   9. Internal         - Reusable command definitions
+#   9. npm              - npm package packaging
+#  10. Internal         - Reusable command definitions
 #
 # Adding a new check to CI:
 #   1. Add a target in the appropriate section (e.g. Code Generation)
@@ -89,6 +90,8 @@ TELEMETRY_ENDPOINT_FILE := $(CURDIR)/internal/adaptors/application/parameter/def
 
 MCPB_STAGING_DIR := $(MATLAB_MCP_SERVER_BUILD_DIR)/mcpb
 MCPB_FILENAME := matlab-mcp-server.mcpb
+NPM_FILENAME := matlab-mcp-server.tgz
+NPM_TARBALL := $(MATLAB_MCP_SERVER_BUILD_DIR)/npm/$(NPM_FILENAME)
 registry-render: export VERSION := $(value VERSION)
 registry-render: export FILE_SHA256 := $(value FILE_SHA256)
 registry-render: export MCPB_FILENAME := $(value MCPB_FILENAME)
@@ -132,6 +135,7 @@ $(TEST_TARGETS): export PATH := $(BIN_PATH)$(PATHSEP)$(PATH)
 $(TEST_TARGETS): export MATLAB_MCP_SERVER_BUILD_DIR := $(MATLAB_MCP_SERVER_BUILD_DIR)
 $(TEST_TARGETS): export MCP_MATLAB_PATH := $(MCP_MATLAB_PATH)
 $(TEST_TARGETS): export MCPB_ARTIFACT_PATH := $(or $(MCPB_ARTIFACT_PATH),$(MCPB_STAGING_DIR)/$(MCPB_FILENAME))
+$(TEST_TARGETS): export NPM_ARTIFACT_PATH := $(or $(NPM_ARTIFACT_PATH),$(NPM_TARBALL))
 
 # --- Build flags ---
 
@@ -165,7 +169,7 @@ endif
 # The export lets a "make VAR=value" assignment reach go run's environment.
 export TELEMETRY_COLLECTOR_ENDPOINT
 
-all: wire mockery lint unit-tests integration-tests build mcpb-clean mcpb-dev functional-tests
+all: wire mockery lint unit-tests integration-tests build mcpb-clean mcpb-dev npm-dev functional-tests
 
 # =============================================================================
 # 2. CI Targets
@@ -194,6 +198,8 @@ ci-build-matlab-addon: build-matlab-addon
 ci-build: build
 
 ci-build-mcpb: build-mcpb-bundle mcpb-validate ci-validate-registry
+
+ci-build-npm: npm-validate
 
 ci-validate-registry: registry-validate
 
@@ -343,6 +349,9 @@ build-registry-validate:
 print-mcpb-filename:
 	@echo "$(MCPB_FILENAME)"
 
+print-npm-filename:
+	@echo "$(NPM_FILENAME)"
+
 build-matlab-addon: sync-matlab-mcp
 ifeq ($(OS),Windows_NT)
 	$$env:MATLAB_MCP_SERVER_MLTBX_DIR='$(MLTBX_DIR)'; matlab -batch "cd(fullfile('$(CURDIR)', 'matlab', 'matlab_mcp_toolbox')); buildtool clean package;"
@@ -485,7 +494,22 @@ else
 endif
 
 # =============================================================================
-# 9. Internal
+# 9. npm
+# =============================================================================
+
+npm-pack:
+	go run ./cmd/npm-gen --bin-dir "$(ALL_BIN_DIR)" --readme "$(CURDIR)/README.md" --license "$(CURDIR)/LICENSE.md" --licenses "$(CURDIR)/licenses" --out "$(NPM_TARBALL)" $(NPM_GEN_FLAGS)
+
+npm-validate: npm-pack
+	npm publish --dry-run --offline --tag validate "$(NPM_TARBALL)"
+
+npm-dev: build npm-validate
+
+npm-release: NPM_GEN_FLAGS := --release
+npm-release: npm-validate
+
+# =============================================================================
+# 10. Internal
 # =============================================================================
 # define/endef for readability; $(strip ...) flattens for single-line execution.
 

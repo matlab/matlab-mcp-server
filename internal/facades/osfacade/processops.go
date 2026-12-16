@@ -1,8 +1,9 @@
-// Copyright 2025 The MathWorks, Inc.
+// Copyright 2025-2026 The MathWorks, Inc.
 
 package osfacade
 
 import (
+	"debug/buildinfo"
 	"os"
 	"runtime/debug"
 )
@@ -21,6 +22,10 @@ func (osw *OsFacade) FindProcess(pid int) (Process, error) {
 // ReadBuildInfo wraps the debug.ReadBuildInfo
 func (osw *OsFacade) ReadBuildInfo() (info *debug.BuildInfo, ok bool) {
 	return debug.ReadBuildInfo()
+}
+
+func (osw *OsFacade) ReadBuildInfoFile(path string) (*debug.BuildInfo, error) {
+	return buildinfo.ReadFile(path)
 }
 
 // Executable wraps os.Executable

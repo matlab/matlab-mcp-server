@@ -1,0 +1,35 @@
+{
+  "name": "@mathworks/matlab-mcp-server",
+  "mcpName": "io.github.matlab/matlab-mcp-server",
+  "version": "REPLACED_AT_BUILD_TIME",
+  "description": "MATLAB MCP Server: connect AI coding agents to MATLAB. Run code, tests, and analysis via MCP.",
+  "type": "module",
+  "bin": {
+    "matlab-mcp-server": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "bin/",
+    "README.md",
+    "LICENSE.md",
+    "licenses/"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/matlab/matlab-mcp-server.git"
+  },
+  "keywords": [
+    "mcp",
+    "matlab",
+    "model-context-protocol"
+  ],
+  "license": "SEE LICENSE IN LICENSE.md",
+  "author": "The MathWorks, Inc."
+}
