@@ -28,7 +28,7 @@ Otherwise, you can install this MCP server manually using the instructions for [
 - [Arguments](#arguments)
 - [Tools](#tools)
 - [Resources](#resources)
-- [Data Collection](#data-collection)
+- [Telemetry](#telemetry)
 - [Security Considerations](#security-considerations)
 - [Licensing and Usage](#licensing-and-usage)
 - [Contact Support](#contact-support)
@@ -165,7 +165,7 @@ Customize the behavior of the server by specifying arguments in one of these way
 | extension-file | To use custom MCP tools, provide a path to a JSON file that defines your tools. You can also use multiple extension files. For details on using custom tools, see [Use Custom Tools with the MATLAB MCP Server](guides/custom-tools.md). | <br><br>Windows: `--extension-file=C:\\Users\\name\\my-tools.json` <br><br> Linux/macOS: `--extension-file=/path/to/my-tools.json` <br><br> **Using multiple extension files:**<br><br>Windows:`--extension-file=C:\\path\\to\\tools-1.json --extension-file=C:\\path\\to\\tools-2.json`<br><br>Linux/macOS:`--extension-file=/path/to/tools1.json --extension-file=/path/to/tools2.json` <br><br> **Using environment variables:** <br><br> Windows: `MW_MCP_SERVER_EXTENSION_FILE=C:\Users\name\tools1.json;C:\Users\name\tools2.json` <br><br> Linux/macOS: `MW_MCP_SERVER_EXTENSION_FILE=/path/to/tools1.json:/path/to/tools2.json` |
 | log-folder | Specify the folder where the MCP server stores log files. If not specified, the server uses the default temporary folder of your operating system. | Windows: `--log-folder=C:\\Users\\name\\AppData\\Local\\Temp` <br><br> Linux/macOS: `--log-folder=/tmp/my-logs`  |
 | log-level | The log levels of the MCP server. Valid values, in order of decreasing verbosity, are `debug`, `info`, `warn`, and `error`. The default is `info`. | `--log-level=debug` |
-| disable-telemetry | To disable anonymized data collection, set this argument to `true`. For details, see [Data Collection](#data-collection). | `--disable-telemetry=true` |
+| disable-telemetry | To disable sending user experience information, set this argument to `true`. For details, see [Telemetry](#telemetry). | `--disable-telemetry=true` |
 
 ## Tools
 
@@ -209,9 +209,11 @@ The MCP server provides [Resources (MCP)](https://modelcontextprotocol.io/specif
     - MIME Type: `text/markdown`
     - Source: [Plain Text Live Code Generation (GitHub)](https://github.com/matlab/rules/blob/main/live-script-generation.md)
 
-## Data Collection
+## Telemetry
 
-The MATLAB MCP Server may collect fully anonymized information about your usage of the server and send it to MathWorks. This data collection helps MathWorks improve products and is on by default. To opt out of data collection, set the argument `--disable-telemetry` to `true`.
+You can help improve the MATLAB MCP Server by sending user experience information to MathWorks. By default, the MCP Server sends user experience information to MathWorks. To disable sending this information, set the argument `--disable-telemetry` to `true`.
+
+For more information, see the [MathWorks Privacy Policy](https://www.mathworks.com/company/trust-center/privacy-policy.html). 
 
 ## Security Considerations
 
