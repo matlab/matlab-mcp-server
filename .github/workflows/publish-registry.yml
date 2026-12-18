@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Skip the final publish step (render + validate only)'
+        description: 'Skip the npm and MCP Registry publish steps (download, render + validate only)'
         type: boolean
         default: true
   # TODO: switch to automatic on release once manual runs are verified
@@ -21,7 +21,106 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  npm:
+    runs-on: ubuntu-latest
+    # A hung download or publish of the tarball fails here, not after the 6-hour default.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # npm trusted publishing needs npm 11.5.1 or later. Node.js 24.24.0 ships npm 11.21.3.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+
+      - name: Read release metadata
+        id: release
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" != "tag" || ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::workflow must run against a vN.N.N tag, got $GITHUB_REF_TYPE/$GITHUB_REF_NAME"
+            exit 1
+          fi
+          npm_filename=$(make --silent print-npm-filename)
+          if [[ ! "$npm_filename" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::invalid npm filename: $npm_filename"
+            exit 1
+          fi
+          {
+            echo "VERSION=${GITHUB_REF_NAME#v}"
+            echo "NPM_FILENAME=$npm_filename"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Download npm tarball
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NPM_FILENAME: ${{ steps.release.outputs.NPM_FILENAME }}
+        run: |
+          set -euo pipefail
+          gh release download "$GITHUB_REF_NAME" \
+            --pattern "$NPM_FILENAME" \
+            --output "$NPM_FILENAME"
+
+      # The checks live in .github/scripts/src/npm-publish.js, with unit tests.
+      - name: Check tarball version and name
+        id: tarball
+        uses: actions/github-script@v9
+        env:
+          VERSION: ${{ steps.release.outputs.VERSION }}
+          NPM_FILENAME: ${{ steps.release.outputs.NPM_FILENAME }}
+        with:
+          script: |
+            const fs = require('fs');
+            const { checkTarballManifest } = require('./.github/scripts/src/npm-publish.js');
+            const { stdout: manifestText } = await exec.getExecOutput(
+              'tar', ['-xzOf', process.env.NPM_FILENAME, 'package/package.json'], { silent: true });
+            checkTarballManifest({
+              manifestText,
+              templateText: fs.readFileSync('.registry/server.template.json', 'utf8'),
+              version: process.env.VERSION,
+              core,
+            });
+
+      - name: Check whether npm already serves this version
+        id: served
+        uses: actions/github-script@v9
+        timeout-minutes: 5
+        env:
+          VERSION: ${{ steps.release.outputs.VERSION }}
+          NPM_FILENAME: ${{ steps.release.outputs.NPM_FILENAME }}
+          PACKAGE_NAME: ${{ steps.tarball.outputs.PACKAGE_NAME }}
+        with:
+          script: |
+            const fs = require('fs');
+            const { checkServedVersion } = require('./.github/scripts/src/npm-publish.js');
+            await checkServedVersion({
+              fetch,
+              core,
+              packageName: process.env.PACKAGE_NAME,
+              version: process.env.VERSION,
+              tarball: fs.readFileSync(process.env.NPM_FILENAME),
+            });
+
+      # A real publish authenticates with npm trusted publishing, through the
+      # workflow's OIDC token, and only runs in the matlab repository.
+      - name: Publish to npm
+        if: >-
+          steps.served.outputs.PUBLISHED == 'false' &&
+          (inputs.dry_run || github.repository == 'matlab/matlab-mcp-server')
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          NPM_FILENAME: ${{ steps.release.outputs.NPM_FILENAME }}
+        run: |
+          set -euo pipefail
+          publish_args=("./$NPM_FILENAME")
+          if [[ "$DRY_RUN" == "true" ]]; then
+            publish_args+=(--dry-run)
+          fi
+          npm publish "${publish_args[@]}"
+
   publish:
+    needs: npm
     runs-on: ubuntu-latest
     env:
       # Pinned for reproducibility. Bump deliberately when upstream
@@ -29,9 +128,9 @@ jobs:
       MCP_PUBLISHER_VERSION: v1.8.0
       MCP_PUBLISHER_LINUX_AMD64_SHA256: 1370446bbe74d562608e8005a6ccce02d146a661fbd78674e11cc70b9618d6cf
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -83,6 +182,32 @@ jobs:
             "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
           echo "${MCP_PUBLISHER_LINUX_AMD64_SHA256}  publisher.tar.gz" | sha256sum -c -
           tar xzf publisher.tar.gz mcp-publisher
+
+      # The MCP Registry rejects an npm entry until npm serves that version, so
+      # wait for the same URL the registry fetches. Runs before the login so the
+      # wait does not use up the registry token.
+      - name: Wait for npm to serve the version
+        if: >-
+          github.repository == 'matlab/matlab-mcp-server' &&
+          !inputs.dry_run
+        run: |
+          set -euo pipefail
+          identifier=$(jq -r '[.packages[] | select(.registryType == "npm")] | first | .identifier // empty' .registry/server.json)
+          version=$(jq -r '[.packages[] | select(.registryType == "npm")] | first | .version // empty' .registry/server.json)
+          if [[ -z "$identifier" ]]; then
+            echo "server.json lists no npm package, nothing to wait for"
+            exit 0
+          fi
+          url="https://registry.npmjs.org/${identifier/\//%2F}/$version"
+          if ! curl -fsS -o /dev/null \
+            --retry 40 --retry-all-errors \
+            --retry-delay 15 --retry-max-time 600 \
+            --max-time 30 \
+            "$url"; then
+            echo "::error::npm did not serve $identifier@$version within 10 minutes"
+            exit 1
+          fi
+          echo "npm serves $identifier@$version"
 
       - name: Authenticate to MCP Registry
         id: login

@@ -15,9 +15,5 @@
         "eslint": "^10",
         "eslint-plugin-n": "^18",
         "vitest": "^5.0.1"
-    },
-    "overrides": {
-        "@cacheable/memory": "2.2.0",
-        "@cacheable/utils": "2.5.0"
     }
 }

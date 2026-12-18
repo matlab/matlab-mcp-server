@@ -56,6 +56,14 @@ const realSchemaTemplate = `{
       "transport": {
         "type": "stdio"
       }
+    },
+    {
+      "registryType": "npm",
+      "identifier": "@mathworks/matlab-mcp-server",
+      "version": "{{.Version}}",
+      "transport": {
+        "type": "stdio"
+      }
     }
   ]
 }`
