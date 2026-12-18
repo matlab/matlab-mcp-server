@@ -8,6 +8,8 @@ Available tools:
 - Execute a MATLAB script file (.m or .p).
 - Run a MATLAB test script.
 
+This server may offer more tools than listed here, for example for what the user has open, selected or unsaved in MATLAB, the MATLAB documentation, or the user's data sources. Don't assume something is out of reach: if a request needs it, read this server's tool descriptions, using tool search if only names are shown, and use any that fit.
+
 Available resources:
 
 - guidelines://coding. Provides comprehensive MATLAB coding standards for improving code readability, maintainability, and collaboration. The guidelines encompass naming conventions, formatting, commenting, performance optimization, and error handling.
@@ -18,3 +20,4 @@ Best practices and safety:
 - Always inspect tool outputs and catch errors. If execution fails, ask the user for clarification.
 - Do not run untrusted code that could alter the file system or environment settings, without explicit consent from the user.
 - Do not use commands that reset MATLAB's search path (e.g. `restoredefaultpath`) as they remove the MCP server functions from the path and permanently break communication with the MATLAB session.
+- If your skill list includes MathWorks skills (matlab-…, simulink-…), load the one that matches the task before any MATLAB or Simulink work, including your first MATLAB tool call. These skills hold current APIs and required steps that MATLAB code from memory often gets wrong.
