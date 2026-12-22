@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./README.md
 - Branch: main
-- Commit: 0ecb0da699580c9ab44a3760f37f760ea9a14197
+- Commit: 908748b227ed7c5f153cbf67b2eb06d6a86943ef
 -->
 
 # MATLAB MCP Server
@@ -35,7 +35,7 @@ Claude Code®, GitHub® Copilot CLI 또는 OpenAI® Codex를 사용하는 경우
 - [인수](#인수)
 - [툴](#툴)
 - [리소스](#리소스)
-- [데이터 수집](#데이터-수집)
+- [텔레메트리](#텔레메트리)
 - [보안 고려 사항](#보안-고려-사항)
 - [라이선스 및 사용](#라이선스-및-사용)
 - [지원 문의](#지원-문의)
@@ -168,11 +168,11 @@ codex mcp add matlab -- /fullpath/to/matlab-mcp-server-binary --initial-working-
 | initialize-matlab-on-startup | 서버를 시작하자마자 MATLAB을 초기화하려면 이 인수를 `true`로 설정하십시오. 기본적으로 MATLAB은 첫 번째 툴이 호출될 때만 시작됩니다. | `--initialize-matlab-on-startup=true` |
 | initial-working-folder | MATLAB이 시작되는 폴더를 지정합니다. 값을 지정하지 않으면 MATLAB은 AI 애플리케이션의 첫 번째 [Root (MCP)](https://modelcontextprotocol.io/specification/latest/client/roots) 경로에서 시작됩니다. 루트를 정의하지 않은 경우 MATLAB은 다음 위치에서 시작됩니다. <br> <ul><li>Linux: `/home/username` </li><li> Windows: `C:\Users\username\Documents`</li><li>Mac: `/Users/username/Documents`</li></ul> | Windows: `--initial-working-folder=C:\\Users\\username\\MyProject` <br><br> Linux/macOS: `--initial-working-folder=/Users/username/MyProject` |
 | matlab-display-mode | MATLAB 데스크탑 표시 여부를 지정합니다. MATLAB 데스크탑을 표시하려면 `desktop` 모드(기본값)를 사용하십시오. MATLAB 데스크탑 없이 AI 애플리케이션에서만 MATLAB을 사용하려면 `nodesktop` 모드를 사용하십시오. `nodesktop` 모드에서도 그래픽 인터페이스가 필요한 명령(예: `edit`, `open`, `open_system`, `uifigure`, `appdesigner`)은 데스크탑에 MATLAB 창을 엽니다. | `--matlab-display-mode=nodesktop` |
-| matlab-session-mode | MCP 서버가 새 MATLAB을 시작할지 기존 MATLAB 세션에 연결할지 지정합니다(MATLAB R2023a 이상 지원). 기본값은 **`auto`** 모드입니다.<br><br> **`new` 모드:** MCP 서버가 새 MATLAB 세션을 시작합니다. <br><br>**`auto` 모드(기본값):** 서버가 아래 지침을 사용하여 `existing` 모드용으로 구성한 기존 MATLAB 세션에 연결을 시도합니다. 기존 MATLAB 세션을 찾을 수 없으면 새 세션을 시작합니다. <br><br>**`existing` 모드:** 서버가 기존 MATLAB 세션에 연결을 시도합니다. 이 모드를 인수 `matlab-root`, `initial-working-folder` 또는 `matlab-display-mode`와 함께 사용하지 마십시오. 이 모드를 사용하려면 다음 단계에 따라 MATLAB 세션을 사전에 구성해야 합니다.<br><br><ol><li>`existing` 모드를 처음 사용하는 경우 `./matlab-mcp-server --setup-matlab`을 실행하십시오.<br><br>이 명령은 MATLAB에 MATLAB MCP Server Toolbox라는 애드온을 설치합니다. 이 표의 다른 인수로 명령을 사용자 지정할 수 있습니다. 예를 들어 툴박스를 설치할 MATLAB을 지정하려면 `./matlab-mcp-server --setup-matlab --matlab-root=/home/usr/MATLAB/R2026a`를 사용할 수 있습니다.<br><br>Claude Desktop의 경우 `./matlab-mcp-server --setup-matlab`을 실행하기 전에 [수동 설정](#수동-설정)의 지침을 사용하여 MATLAB MCP Server 바이너리를 다운로드해야 합니다.<br><br></li><li>실행 중인 MATLAB 세션의 명령 창에서 `shareMATLABSession()`을 실행하십시오. `--matlab-session-mode=existing` 또는 `--matlab-session-mode=auto`로 서버를 시작하면 MCP 서버가 이 MATLAB에 연결됩니다. 여러 MATLAB 세션을 실행 중인 경우 서버는 `shareMATLABSession()` 명령을 가장 최근에 실행한 MATLAB 세션에 연결됩니다.<br><br>`shareMATLABSession()`을 수동으로 실행하는 대신 MATLAB [시작 스크립트 (MathWorks)](https://www.mathworks.com/help/matlab/ref/startup.html)에 이 명령을 추가할 수 있습니다.</li></ol> | `--matlab-session-mode=existing` |
+| matlab-session-mode | MCP 서버가 새 MATLAB을 시작할지 기존 MATLAB 세션에 연결할지 지정합니다(MATLAB R2023a 이상 지원). 기본값은 **`auto`** 모드입니다.<br><br> **`new` 모드:** MCP 서버가 새 MATLAB 세션을 시작합니다. <br><br>**`auto` 모드(기본값):** 서버가 아래 지침을 사용하여 `existing` 모드용으로 구성한 기존 MATLAB 세션에 연결을 시도합니다. 기존 MATLAB 세션을 찾을 수 없으면 새 세션을 시작합니다. <br><br>**`existing` 모드:** 서버가 기존 MATLAB 세션에 연결을 시도합니다. 이 모드에서 서버는 인수 `matlab-root` 및 `initial-working-folder`를 무시하고 로그에 경고를 기록합니다. 이 모드를 사용하려면 다음 단계에 따라 MATLAB 세션을 사전에 구성해야 합니다.<br><br><ol><li>`existing` 모드를 처음 사용하는 경우 `./matlab-mcp-server --setup-matlab`을 실행하십시오.<br><br>이 명령은 MATLAB에 MATLAB MCP Server Toolbox라는 애드온을 설치합니다. 이 표의 다른 인수로 명령을 사용자 지정할 수 있습니다. 예를 들어 툴박스를 설치할 MATLAB을 지정하려면 `./matlab-mcp-server --setup-matlab --matlab-root=/home/usr/MATLAB/R2026a`를 사용할 수 있습니다.<br><br>Claude Desktop의 경우 `./matlab-mcp-server --setup-matlab`을 실행하기 전에 [수동 설정](#수동-설정)의 지침을 사용하여 MATLAB MCP Server 바이너리를 다운로드해야 합니다.<br><br></li><li>실행 중인 MATLAB 세션의 명령 창에서 `shareMATLABSession()`을 실행하십시오. `--matlab-session-mode=existing` 또는 `--matlab-session-mode=auto`로 서버를 시작하면 MCP 서버가 이 MATLAB에 연결됩니다. 여러 MATLAB 세션을 실행 중인 경우 서버는 `shareMATLABSession()` 명령을 가장 최근에 실행한 MATLAB 세션에 연결됩니다.<br><br>`shareMATLABSession()`을 수동으로 실행하는 대신 MATLAB [시작 스크립트 (MathWorks)](https://www.mathworks.com/help/matlab/ref/startup.html)에 이 명령을 추가할 수 있습니다.</li></ol> | `--matlab-session-mode=existing` |
 | extension-file | 사용자 지정 MCP 툴을 사용하려면 툴을 정의하는 JSON 파일의 경로를 제공하십시오. 여러 확장 파일을 사용할 수도 있습니다. 사용자 지정 툴 사용에 대한 자세한 내용은 [MATLAB MCP Server에서 사용자 지정 툴 사용하기](guides/custom-tools.ko.md)를 참조하십시오. | <br><br>Windows: `--extension-file=C:\\Users\\name\\my-tools.json` <br><br> Linux/macOS: `--extension-file=/path/to/my-tools.json` <br><br> **여러 확장 파일 사용:**<br><br>Windows:`--extension-file=C:\\path\\to\\tools-1.json --extension-file=C:\\path\\to\\tools-2.json`<br><br>Linux/macOS:`--extension-file=/path/to/tools1.json --extension-file=/path/to/tools2.json` <br><br> **환경 변수 사용:** <br><br> Windows: `MW_MCP_SERVER_EXTENSION_FILE=C:\Users\name\tools1.json;C:\Users\name\tools2.json` <br><br> Linux/macOS: `MW_MCP_SERVER_EXTENSION_FILE=/path/to/tools1.json:/path/to/tools2.json` |
 | log-folder | MCP 서버가 로그 파일을 저장하는 폴더를 지정합니다. 지정하지 않으면 서버는 운영 체제의 기본 임시 폴더를 사용합니다. | Windows: `--log-folder=C:\\Users\\name\\AppData\\Local\\Temp` <br><br> Linux/macOS: `--log-folder=/tmp/my-logs`  |
 | log-level | MCP 서버의 로그 수준입니다. 유효한 값은 세부 정보가 자세한 순서대로 `debug`, `info`, `warn`, `error`입니다. 기본값은 `info`입니다. | `--log-level=debug` |
-| disable-telemetry | 익명화된 데이터 수집을 비활성화하려면 이 인수를 `true`로 설정하십시오. 자세한 내용은 [데이터 수집](#데이터-수집)을 참조하십시오. | `--disable-telemetry=true` |
+| disable-telemetry | 사용자 경험 정보 전송을 비활성화하려면 이 인수를 `true`로 설정하십시오. 자세한 내용은 [텔레메트리](#텔레메트리)를 참조하십시오. | `--disable-telemetry=true` |
 
 ## 툴
 
@@ -216,9 +216,11 @@ MCP 서버는 AI 애플리케이션이 MATLAB 코드를 작성하는 데 도움�
     - MIME Type: `text/markdown`
     - 출처: [Plain Text Live Code Generation (GitHub)](https://github.com/matlab/rules/blob/main/live-script-generation.md)
 
-## 데이터 수집
+## 텔레메트리
 
-MATLAB MCP Server는 서버 사용에 대한 완전히 익명화된 정보를 수집하여 MathWorks에 전송할 수 있습니다. 이 데이터 수집은 MathWorks의 제품 개선에 도움이 되며 기본적으로 활성화되어 있습니다. 데이터 수집을 거부하려면 인수 `--disable-telemetry`를 `true`로 설정하십시오.
+MathWorks에 사용자 경험 정보를 전송하여 MATLAB MCP Server 개선에 도움을 줄 수 있습니다. 기본적으로 MCP Server는 사용자 경험 정보를 MathWorks에 전송합니다. 이 정보의 전송을 비활성화하려면 인수 `--disable-telemetry`를 `true`로 설정하십시오.
+
+자세한 내용은 [MathWorks 개인정보 처리방침](https://www.mathworks.com/company/trust-center/privacy-policy.html)을 참조하십시오.
 
 ## 보안 고려 사항
 

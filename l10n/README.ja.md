@@ -2,7 +2,7 @@
 Source English Markdown:
 - File: ./README.md
 - Branch: main
-- Commit: 0ecb0da699580c9ab44a3760f37f760ea9a14197
+- Commit: 908748b227ed7c5f153cbf67b2eb06d6a86943ef
 -->
 
 # MATLAB MCP Server
@@ -35,7 +35,7 @@ Claude Code®、GitHub® Copilot CLI、または OpenAI® Codex を使用して�
 - [引数](#引数)
 - [ツール](#ツール)
 - [リソース](#リソース)
-- [データ収集](#データ収集)
+- [テレメトリ](#テレメトリ)
 - [セキュリティに関する考慮事項](#セキュリティに関する考慮事項)
 - [ライセンスと使用について](#ライセンスと使用について)
 - [サポートへのお問い合わせ](#サポートへのお問い合わせ)
@@ -168,11 +168,11 @@ codex mcp add matlab -- /fullpath/to/matlab-mcp-server-binary --initial-working-
 | initialize-matlab-on-startup | サーバーの起動と同時に MATLAB を初期化するには、この引数を `true` に設定します。既定では、最初のツールが呼び出されたときにのみ MATLAB が起動します。 | `--initialize-matlab-on-startup=true` |
 | initial-working-folder | MATLAB の起動フォルダーを指定します。値を指定しない場合、MATLAB は AI アプリケーションの最初の[ルート (MCP)](https://modelcontextprotocol.io/specification/latest/client/roots) のパスで起動します。ルートが定義されていない場合、MATLAB は次の場所で起動します。 <br> <ul><li>Linux: `/home/username` </li><li> Windows: `C:\Users\username\Documents`</li><li>Mac: `/Users/username/Documents`</li></ul> | Windows: `--initial-working-folder=C:\\Users\\username\\MyProject` <br><br> Linux/macOS: `--initial-working-folder=/Users/username/MyProject` |
 | matlab-display-mode | MATLAB デスクトップを表示するかどうかを指定します。`desktop` モード (既定) では MATLAB デスクトップが表示されます。`nodesktop` モードでは、MATLAB デスクトップを使用せずに AI アプリケーションでのみ MATLAB を使用します。ただし、`nodesktop` モードでも、グラフィカル インターフェイスを必要とするコマンド (`edit`、`open`、`open_system`、`uifigure`、`appdesigner` など) の場合はデスクトップ上に MATLAB ウィンドウが開きます。 | `--matlab-display-mode=nodesktop` |
-| matlab-session-mode | MCP サーバーが新しい MATLAB を起動するか、既存の MATLAB セッションに接続 (MATLAB R2023a 以降でサポート) するかを指定します。既定は **`auto`** モードです。<br><br>**`new` モード:** MCP サーバーが新しい MATLAB セッションを起動します。<br><br>**`auto` モード (既定):** サーバーは既存の MATLAB セッションへの接続を試みます。既存のセッションを使用するには、以下の手順で `existing` モードを事前に設定しておく必要があります。既存の MATLAB セッションが見つからない場合は、サーバーは新しいセッションを起動します。<br><br>**`existing` モード:** サーバーは既存の MATLAB セッションへの接続を試みます。このモードを引数 `matlab-root`、`initial-working-folder`、または `matlab-display-mode` と組み合わせて使用しないでください。このモードを使用するには、以下の手順で事前に MATLAB セッションを設定しておく必要があります。<br><br><ol><li>初めて `existing` モードを使用する場合は、`./matlab-mcp-server --setup-matlab` を実行します。<br><br>このコマンドにより、MATLAB MCP Server Toolbox という名前のアドオンが MATLAB にインストールされます。このテーブルの他の引数を使用してコマンドをカスタマイズできます。たとえば、ツールボックスのインストールに使用する MATLAB を指定するには、`./matlab-mcp-server --setup-matlab --matlab-root=/home/usr/MATLAB/R2026a` を使用できます。<br><br>Claude Desktop の場合、`./matlab-mcp-server --setup-matlab` を実行する前に、「[手動セットアップ](#手動セットアップ)」の手順に従って MATLAB MCP Server バイナリをダウンロードする必要があります。<br><br></li><li>実行中の MATLAB セッションのコマンド ウィンドウで `shareMATLABSession()` を実行します。`--matlab-session-mode=existing` または `--matlab-session-mode=auto` を指定してサーバーを起動すると、MCP サーバーはこの MATLAB に接続します。複数の MATLAB セッションを実行している場合、サーバーは最後に `shareMATLABSession()` コマンドを実行した MATLAB セッションに接続します。<br><br>`shareMATLABSession()` を手動で実行する代わりに、MATLAB の[スタートアップ スクリプト (MathWorks)](https://www.mathworks.com/help/matlab/ref/startup.html) にこのコマンドを追加できます。</li></ol> | `--matlab-session-mode=existing` |
+| matlab-session-mode | MCP サーバーが新しい MATLAB を起動するか、既存の MATLAB セッションに接続 (MATLAB R2023a 以降でサポート) するかを指定します。既定は **`auto`** モードです。<br><br>**`new` モード:** MCP サーバーは新しい MATLAB セッションを起動します。<br><br>**`auto` モード (既定):** サーバーは既存の MATLAB セッションへの接続を試みます。既存のセッションを使用するには、以下の手順で `existing` モードを事前に設定しておく必要があります。既存の MATLAB セッションが見つからない場合は、サーバーは新しいセッションを起動します。<br><br>**`existing` モード:** サーバーは既存の MATLAB セッションへの接続を試みます。このモードでは、サーバーは引数 `matlab-root` と `initial-working-folder` を無視し、ログに警告を書き込みます。このモードを使用するには、以下の手順で事前に MATLAB セッションを設定しておく必要があります。<br><br><ol><li>初めて `existing` モードを使用する場合は、`./matlab-mcp-server --setup-matlab` を実行します。<br><br>このコマンドにより、MATLAB MCP Server Toolbox という名前のアドオンが MATLAB にインストールされます。このテーブルの他の引数を使用してコマンドをカスタマイズできます。たとえば、ツールボックスのインストールに使用する MATLAB を指定するには、`./matlab-mcp-server --setup-matlab --matlab-root=/home/usr/MATLAB/R2026a` を使用できます。<br><br>Claude Desktop の場合、`./matlab-mcp-server --setup-matlab` を実行する前に、「[手動セットアップ](#手動セットアップ)」の手順に従って MATLAB MCP Server バイナリをダウンロードする必要があります。<br><br></li><li>実行中の MATLAB セッションのコマンド ウィンドウで `shareMATLABSession()` を実行します。`--matlab-session-mode=existing` または `--matlab-session-mode=auto` を指定してサーバーを起動すると、MCP サーバーはこの MATLAB に接続します。複数の MATLAB セッションを実行している場合、サーバーは最後に `shareMATLABSession()` コマンドを実行した MATLAB セッションに接続します。<br><br>`shareMATLABSession()` を手動で実行する代わりに、MATLAB の[スタートアップ スクリプト (MathWorks)](https://www.mathworks.com/help/matlab/ref/startup.html) にこのコマンドを追加できます。</li></ol> | `--matlab-session-mode=existing` |
 | extension-file | カスタム MCP ツールを使用するには、ツールを定義する JSON ファイルのパスを指定します。複数の拡張ファイルを使用することもできます。カスタム ツールの使用の詳細については、「[MATLAB MCP Server でのカスタム ツールの使用](guides/custom-tools.ja.md)」を参照してください。 | <br><br>Windows: `--extension-file=C:\\Users\\name\\my-tools.json` <br><br> Linux/macOS: `--extension-file=/path/to/my-tools.json` <br><br> **複数の拡張ファイルを使用する場合:**<br><br>Windows:`--extension-file=C:\\path\\to\\tools-1.json --extension-file=C:\\path\\to\\tools-2.json`<br><br>Linux/macOS:`--extension-file=/path/to/tools1.json --extension-file=/path/to/tools2.json` <br><br> **環境変数を使用する場合:** <br><br> Windows: `MW_MCP_SERVER_EXTENSION_FILE=C:\Users\name\tools1.json;C:\Users\name\tools2.json` <br><br> Linux/macOS: `MW_MCP_SERVER_EXTENSION_FILE=/path/to/tools1.json:/path/to/tools2.json` |
 | log-folder | MCP サーバーがログ ファイルを保存するフォルダーを指定します。指定しない場合、サーバーはオペレーティング システムの既定の一時フォルダーを使用します。 | Windows: `--log-folder=C:\\Users\\name\\AppData\\Local\\Temp` <br><br> Linux/macOS: `--log-folder=/tmp/my-logs` |
 | log-level | MCP サーバーのログ レベル。有効な値は、詳細度の高い順に `debug`、`info`、`warn`、`error` です。既定は `info` です。 | `--log-level=debug` |
-| disable-telemetry | 匿名データ収集を無効にするには、この引数を `true` に設定します。詳細については、「[データ収集](#データ収集)」を参照してください。 | `--disable-telemetry=true` |
+| disable-telemetry | ユーザー エクスペリエンス情報の送信を無効にするには、この引数を `true` に設定します。詳細については、「[テレメトリ](#テレメトリ)」を参照してください。 | `--disable-telemetry=true` |
 
 ## ツール
 
@@ -216,9 +216,11 @@ MCP サーバーは、AI アプリケーションが MATLAB コードを記述�
     - MIME タイプ: `text/markdown`
     - ソース: [Plain Text Live Code Generation (GitHub)](https://github.com/matlab/rules/blob/main/live-script-generation.md)
 
-## データ収集
+## テレメトリ
 
-MATLAB MCP Server は、サーバーの使用状況に関して、完全に匿名化された情報を収集して MathWorks に送信する場合があります。このデータ収集は MathWorks の製品改善に役立てるためのもので、既定で有効になっています。データ収集をオプトアウトするには、引数 `--disable-telemetry` を `true` に設定します。
+MathWorks にユーザー エクスペリエンス情報を送信することで、MATLAB MCP Server の改善にご協力いただけます。既定では、MCP Server はユーザー エクスペリエンス情報を MathWorks に送信します。この情報の送信を無効にするには、引数 `--disable-telemetry` を `true` に設定します。
+
+詳細については、「[MathWorks プライバシー ポリシー](https://www.mathworks.com/company/trust-center/privacy-policy.html)」を参照してください。
 
 ## セキュリティに関する考慮事項
 
